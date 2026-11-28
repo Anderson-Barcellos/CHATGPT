@@ -111,7 +111,7 @@ export function MiniAudioPlayer({
     ? ` · gerando ${gemini.generatedClips}/${gemini.totalClips}` : "";
   const geminiFailure = gemini.error ?? (gemini.generationError ? `Geração interrompida · ${gemini.generationError}` : null);
   const geminiStatus = geminiFailure ?? `${{
-    idle: "Pronto · Fronteira Técnica",
+    idle: "Pronto para ler",
     connecting: `Gerando áudio…${geminiPart}`,
     ready: "Áudio pronto · toque para ouvir",
     speaking: `Charon está lendo${geminiPart}`,

@@ -1,4 +1,4 @@
-import { GEMINI_TTS_EXPRESSIVENESS, GEMINI_TTS_PACES, normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
+import { GEMINI_TTS_EXPRESSIVENESS, GEMINI_TTS_PACES, GEMINI_TTS_PERSONAS, GEMINI_TTS_VOICES, normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
 import { jsonError } from "@/lib/api/errors";
 import type {
   CreateSoundCaseProjectInput,
@@ -47,7 +47,7 @@ export function parseSoundCaseProjectUpdate(value: unknown): UpdateSoundCaseProj
 export function parseSoundCaseSettings(value: unknown): SoundCaseGenerationSettings | null {
   if (!isRecord(value) || !onlyKeys(value, [
     "automatic", "playbackMode", "format", "voiceOverride", "speedOverride", "instructionsOverride", "ttsProvider", "grokVoice",
-    "geminiPace", "geminiExpressiveness",
+    "geminiPace", "geminiExpressiveness", "geminiVoice", "geminiPersona",
   ])) return null;
   const speed = value.speedOverride;
   const instructions = value.instructionsOverride;
@@ -58,6 +58,8 @@ export function parseSoundCaseSettings(value: unknown): SoundCaseGenerationSetti
     (value.ttsProvider !== undefined && value.ttsProvider !== "openai" && value.ttsProvider !== "grok" && value.ttsProvider !== "gemini") ||
     (value.geminiPace !== undefined && !Object.hasOwn(GEMINI_TTS_PACES, String(value.geminiPace))) ||
     (value.geminiExpressiveness !== undefined && !Object.hasOwn(GEMINI_TTS_EXPRESSIVENESS, String(value.geminiExpressiveness))) ||
+    (value.geminiVoice !== undefined && !Object.hasOwn(GEMINI_TTS_VOICES, String(value.geminiVoice))) ||
+    (value.geminiPersona !== undefined && !Object.hasOwn(GEMINI_TTS_PERSONAS, String(value.geminiPersona))) ||
     (value.grokVoice !== undefined && (typeof value.grokVoice !== "string" || !/^[a-z][a-z0-9_-]{0,63}$/i.test(value.grokVoice))) ||
     !(value.voiceOverride === null || isTtsVoice(value.voiceOverride)) ||
     !(speed === null || (typeof speed === "number" && Number.isFinite(speed) && speed >= 0.25 && speed <= 4)) ||
@@ -67,8 +69,10 @@ export function parseSoundCaseSettings(value: unknown): SoundCaseGenerationSetti
     ttsProvider: value.ttsProvider === "grok" || value.ttsProvider === "gemini" ? value.ttsProvider : "openai",
     grokVoice: typeof value.grokVoice === "string" ? value.grokVoice : "orion",
     ...(value.ttsProvider === "gemini" ? (() => {
-      const gemini = normalizeGeminiTtsSettings({ pace: value.geminiPace, expressiveness: value.geminiExpressiveness });
-      return { geminiPace: gemini.pace, geminiExpressiveness: gemini.expressiveness };
+      const gemini = normalizeGeminiTtsSettings({
+        voice: value.geminiVoice, persona: value.geminiPersona, pace: value.geminiPace, expressiveness: value.geminiExpressiveness,
+      });
+      return { geminiVoice: gemini.voice, geminiPersona: gemini.persona, geminiPace: gemini.pace, geminiExpressiveness: gemini.expressiveness };
     })() : {}),
     automatic: value.automatic,
     playbackMode: value.playbackMode,

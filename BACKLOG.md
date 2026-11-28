@@ -4,6 +4,12 @@
 
 **Publicada em 28/11/2026 às 00h13 BRT** com autorização de Anders: commit `2b30a9a` (fast-forward na `main`), `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-player` (origem a **preservar**), build `bqYxQp7T8wGJ-NrUAgo3S`, backup da `-pYNHBig_t4TeO3qzHYP5` em `/root/.cache/gaucho-deploy/20261128T031307Z/next-before`. Saúde local e pública 200, rota anônima 401, chunk público com os controles. Anders confirmou no aparelho que a leitura Gemini segue com a tela desligada, o que fecha a pendência da entrega de 27/11. Segue aberto: voz remixada (depende de Anders liberar a chave do serviço) e salvar em MP3.
 
+### 2026-11-28 02:25 - Voz da fronteira (candidata B) e jeitos de ler implementados
+
+Context: Anders escolheu a B em 28/11 e autorizou publicar. A B (`voice_a6u4o3bndd47`) é remix do Charon, então os rótulos "Gemini TTS · Charon" seguem valendo.
+Details: DECISÃO: a voz da fronteira é o padrão, inclusive para preferências já salvas sem o campo; o Charon normal fica como opção com voz e direção idênticas às de antes (texto fixado em teste). Dois jeitos de ler em Configurações → Voz: Fronteira Técnica e Causo de roda de mate. Na voz da fronteira a direção tem uma frase e cadência/expressividade só entram fora do padrão; no Charon normal o causo usa o preset "Campanha Narrativa" do Pampa. SoundCase: `geminiVoice` e `geminiPersona` no pedido e no snapshot; versão antiga sem os campos retoma no Charon normal e mantém o hash. 1.384 testes, tsc, lint, build `PGChF5j-6SEcndi54jApD`, sete sondas Chrome e prova real com o Google (TEST_LOGS.md).
+Notes: as candidatas A, C e D seguem guardadas no projeto Google e vencem sozinhas em 28/11/2027; apagar só com o ok de Anders. Se a chave Gemini mudar de projeto, a voz precisa ser recriada e o ID trocado em `GEMINI_TTS_VOICES`. Em aberto: ouvir uma leitura longa para conferir se a voz se mantém entre as partes.
+
 ### 2026-11-28 01:55 - Salvar em MP3 pronto para revisão; voz normal fica como opção
 
 Context: Anders respondeu em 28/11 que o arquivo salvo pode ser MP3 e pediu que a voz normal (o Charon de hoje) continue como opção ao lado da gaúcha.

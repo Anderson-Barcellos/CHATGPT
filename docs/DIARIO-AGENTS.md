@@ -2251,3 +2251,11 @@ Publicação 00h13 BRT com autorização de Anders: commit `2b30a9a` (fast-forwa
 **Detalhes.** Quatro vozes candidatas criadas por `POST /v1beta/voices` (três remixes do Charon e uma desenhada), com amostras do mesmo causo enviadas a Anders; IDs e prompts no BACKLOG e em `/root/.cache/gaucho-gemini-voz`. O catálogo pt-BR do Google (107 vozes) não tem voz regional. A conversão para MP3 ficou no servidor, no molde de `/api/tts/xai/merge`, em vez de codificar no navegador: sem dependência nova e sem travar o celular. Worktree `/root/worktrees/gaucho-gemini-voz`, sem commit nem publicação.
 
 Gates e lacunas no TEST_LOGS.md; estado da frente no BACKLOG.
+
+### 2026-11-28 02:25 - Voz da fronteira no Gemini TTS
+
+**Contexto.** Anders ouviu as cinco amostras do causo, escolheu a B e pediu o Charon normal como opção.
+
+**Detalhes.** `lib/tts/geminiTts.ts` passou a ter vozes e jeitos de ler em vez de um perfil fixo. A direção curta só vale para a voz remixada; o Charon normal conserva a direção longa porque nele o sotaque depende do texto da direção. Preferências salvas sem voz caem na fronteira (decisão: é a voz que Anders escolheu); versões antigas do SoundCase caem no Charon normal no worker, para retomar no que foi pedido. O rótulo do player em espera virou "Pronto para ler", por não saber o jeito escolhido.
+
+Gates, prova real e lacunas no TEST_LOGS.md; estado e decisões no BACKLOG.

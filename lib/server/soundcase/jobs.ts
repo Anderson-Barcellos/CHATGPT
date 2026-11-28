@@ -252,6 +252,9 @@ function settingsHash(settings: SoundCaseGenerationSettings): string {
       ...(settings.ttsProvider === "grok" ? { ttsProvider: "grok", grokVoice: settings.grokVoice ?? "orion" } : {}),
       ...(settings.ttsProvider === "gemini" ? {
         ttsProvider: "gemini", geminiPace: settings.geminiPace ?? "natural", geminiExpressiveness: settings.geminiExpressiveness ?? "equilibrada",
+        // Só entram quando existem, para o hash das versões anteriores à escolha de voz não mudar.
+        ...(settings.geminiVoice ? { geminiVoice: settings.geminiVoice } : {}),
+        ...(settings.geminiPersona ? { geminiPersona: settings.geminiPersona } : {}),
       } : {}),
       playbackMode: settings.playbackMode,
       format: settings.format,

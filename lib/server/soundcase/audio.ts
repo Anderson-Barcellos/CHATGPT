@@ -152,7 +152,8 @@ async function synthesizeGeminiFlac(input: {
   projectId: string;
   versionId: string;
   segment: SoundCaseSegment;
-  geminiSettings?: GeminiTtsSettings;
+  /** Normalizado antes do uso; o que faltar cai no padrão da leitura. */
+  geminiSettings?: Partial<GeminiTtsSettings>;
   execFile?: SoundCaseExecFile;
   signal?: AbortSignal;
 }): Promise<Buffer> {
@@ -232,7 +233,8 @@ async function probePacketDuration(
 export async function synthesizeSoundCaseChunk(input: {
   ttsProvider?: SoundCaseTtsProvider;
   grokVoice?: string;
-  geminiSettings?: GeminiTtsSettings;
+  /** Normalizado antes do uso; o que faltar cai no padrão da leitura. */
+  geminiSettings?: Partial<GeminiTtsSettings>;
   projectId: string;
   versionId: string;
   chunk: SoundCaseChunk;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { joinGeminiWavs, splitGeminiSpeechText } from "./geminiTts";
+import { geminiTtsStyle, geminiTtsVoice, joinGeminiWavs, normalizeGeminiTtsSettings, splitGeminiSpeechText } from "./geminiTts";
 
 const frase = "O Doppler mede a velocidade do fluxo pelo desvio de frequência do eco. ";
 
@@ -59,5 +59,51 @@ describe("união dos WAVs das partes", () => {
     expect(view.getUint16(34, true)).toBe(16);
     expect(view.getUint32(40, true)).toBe(6);
     expect([view.getInt16(44, true), view.getInt16(46, true), view.getInt16(48, true)]).toEqual([11, 12, 21]);
+  });
+});
+
+describe("voz e jeito de ler do Gemini TTS", () => {
+  const normal = { voice: "charon", persona: "tecnica", pace: "natural", expressiveness: "equilibrada" } as const;
+  const fronteira = { ...normal, voice: "fronteira" } as const;
+
+  it("começa na voz da fronteira e preserva escolhas válidas", () => {
+    expect(normalizeGeminiTtsSettings(null)).toEqual({ voice: "fronteira", persona: "tecnica", pace: "natural", expressiveness: "equilibrada" });
+    expect(normalizeGeminiTtsSettings({ pace: "calmo", expressiveness: "alta" })).toMatchObject({ voice: "fronteira", persona: "tecnica", pace: "calmo", expressiveness: "alta" });
+    expect(normalizeGeminiTtsSettings({ voice: "charon", persona: "causo" })).toMatchObject({ voice: "charon", persona: "causo" });
+    expect(normalizeGeminiTtsSettings({ voice: "Puck", persona: "locutor" })).toMatchObject({ voice: "fronteira", persona: "tecnica" });
+  });
+
+  it("mantém o Charon normal com a mesma voz e a mesma direção de antes", () => {
+    expect(geminiTtsVoice(normal)).toBe("Charon");
+    expect(geminiTtsStyle(normal)).toBe(
+      "Leia em português brasileiro com sotaque gaúcho da fronteira do Rio Grande do Sul, tom caloroso de conterrâneo que conversa com um amigo, e didática de professor que explica com calma para quem está construindo junto. Pronuncie termos técnicos, siglas e palavras em inglês com clareza e naturalidade, sem aportuguesar nem tropeçar. Leia números, unidades e medidas por extenso e sem pressa. Marque com pausa breve as mudanças de ideia e os fins de parágrafo, dê leve ênfase às conclusões e mantenha um ritmo narrativo firme e envolvente, sem soar como locução comercial nem caricatura."
+      + " Ritmo natural e fluido de fala cotidiana. Entonação expressiva e natural."
+      + " Narre apenas o texto fornecido, preservando as palavras e a ordem, sem acrescentar comentários.",
+    );
+  });
+
+  it("no Charon normal o causo usa a direção de contador de histórias do Pampa", () => {
+    const style = geminiTtsStyle({ ...normal, persona: "causo" });
+    expect(style).toMatch(/contador de histórias em roda de chimarrão/);
+    expect(style).toMatch(/Narre apenas o texto fornecido/);
+  });
+
+  it("na voz da fronteira o sotaque mora na voz e a direção fica curta", () => {
+    expect(geminiTtsVoice(fronteira)).toMatch(/^voice_[a-z0-9]+$/);
+    const tecnica = geminiTtsStyle(fronteira);
+    const causo = geminiTtsStyle({ ...fronteira, persona: "causo" });
+    for (const style of [tecnica, causo]) {
+      expect(style.length).toBeLessThanOrEqual(180);
+      expect(style).not.toMatch(/sotaque/i);
+    }
+    expect(tecnica).toMatch(/científico/);
+    expect(causo).toMatch(/causo em roda de mate/);
+    expect(tecnica).not.toMatch(/Ritmo/);
+  });
+
+  it("na voz da fronteira cadência e expressividade só entram quando saem do padrão", () => {
+    const style = geminiTtsStyle({ ...fronteira, pace: "calmo", expressiveness: "alta" });
+    expect(style).toMatch(/Ritmo calmo e pausado/);
+    expect(style).toMatch(/altamente expressiva/);
   });
 });

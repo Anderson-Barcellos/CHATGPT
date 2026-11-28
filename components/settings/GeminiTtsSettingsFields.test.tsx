@@ -4,12 +4,16 @@ import { GeminiTtsSettingsFields } from "@/components/settings/GeminiTtsSettings
 import { SoundCaseGrokRealtimeSettings } from "@/components/soundcase/SoundCaseGrokRealtimeSettings";
 
 describe("seção de ajustes do Gemini TTS", () => {
-  it("mostra Charon, Fronteira Técnica e a cadência compartilhada", () => {
+  it("deixa escolher a voz e o jeito de ler, com a cadência compartilhada", () => {
     const markup = renderToStaticMarkup(
-      <GeminiTtsSettingsFields settings={{ pace: "dinamico", expressiveness: "alta" }} onChange={() => undefined} />,
+      <GeminiTtsSettingsFields settings={{ voice: "charon", persona: "causo", pace: "dinamico", expressiveness: "alta" }} onChange={() => undefined} />,
     );
-    expect(markup).toContain("Charon");
-    expect(markup).toContain("Fronteira Técnica");
+    expect(markup).toContain('aria-label="Voz Gemini TTS"');
+    expect(markup).toMatch(/<option value="fronteira">Charon da fronteira<\/option>/);
+    expect(markup).toMatch(/<option value="charon" selected="">Charon normal<\/option>/);
+    expect(markup).toContain('aria-label="Jeito de ler Gemini TTS"');
+    expect(markup).toMatch(/<option value="tecnica">Fronteira Técnica<\/option>/);
+    expect(markup).toMatch(/<option value="causo" selected="">Causo de roda de mate<\/option>/);
     expect(markup).toContain('aria-label="Cadência Gemini TTS"');
     expect(markup).toMatch(/<option value="dinamico" selected="">/);
     expect(markup).toContain('aria-label="Expressividade Gemini TTS"');

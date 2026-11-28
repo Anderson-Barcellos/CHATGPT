@@ -100,7 +100,7 @@ describe("SoundCase audio pipeline", () => {
           ? JSON.stringify({ streams: [{ codec_name: "flac", duration: "2.5" }] }) : "", stderr: "" };
       });
       const artifact = await synthesizeSoundCaseChunk({
-        ttsProvider: "gemini", geminiSettings: { pace: "calmo", expressiveness: "alta" },
+        ttsProvider: "gemini", geminiSettings: { voice: "charon", persona: "tecnica", pace: "calmo", expressiveness: "alta" },
         projectId: "project-a", versionId: "version-a",
         chunk: { id: segment.id, index: 0, segmentId: segment.id, start: segment.start, end: segment.end,
           textHash: segment.textHash, status: "synthesizing", attempts: 1 },

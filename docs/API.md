@@ -347,7 +347,7 @@ usa Orion/MP3 e aplica apenas `mode` e `speed`.
 | `POST` | `/api/tts/xai` | Gera trecho MP3 com Orion, `pt-BR` e velocidade entre 0,7 e 1,5; autenticação obrigatória quando habilitada, chave server-side |
 | `POST` | `/api/tts/xai/merge` | Recebe dois ou mais trechos MP3 autenticados e remuxa o arquivo completo para download, sem chamar a xAI |
 | `POST` | `/api/realtime/tts-call` | Cria sessão SDP/WebRTC experimental com `gpt-realtime-2.1-mini` |
-| `POST` | `/api/tts/gemini` | Gera WAV PCM16 mono de 24 kHz com Charon e o perfil Fronteira Técnica, com autenticação do app e chave server-side |
+| `POST` | `/api/tts/gemini` | Gera WAV PCM16 mono de 24 kHz com a voz e o jeito de ler pedidos (`voice`: `fronteira` ou `charon`; `persona`: `tecnica` ou `causo`; `pace`; `expressiveness`), com autenticação do app e chave server-side. Sem `voice`, usa a voz da fronteira |
 | `POST` | `/api/tts/gemini/mp3` | Recebe o WAV completo da leitura (corpo `audio/wav`, até 100 MB) e devolve MP3 mono convertido pelo ffmpeg local para salvar, com autenticação do app e sem chamar o Google |
 | `POST` | `/api/realtime/grok-session` | Legado autenticado que emite token efêmero de leitura Grok Realtime |
 | `POST` | `/api/realtime/openai-live-speech` | Legado autenticado que devolve PCM16 mono de 24 kHz de `gpt-live-1.1` após conferir a transcrição |

@@ -813,3 +813,31 @@ Gates finais: Vitest 1.377/1.377 em 246 arquivos (`VITEST_MAX_WORKERS=2`) · typ
 Chrome (xvfb, dados sintéticos, servidores isolados, sobre a build final): gemini-tts-settings 0 (2 cenários; agora baixa de verdade `leitura-gemini.mp3` pela rota do servidor isolado e confere o cabeçalho MP3; aba oculta e janela minimizada seguem 0/2) · chat-column 0 · discover-panel 0 · discover-controls 0 · discover-delete 0 · runtime-ownership 0 · message-longpress 0 (12 cenários, servidor temporário na 3158 derrubado, sem `data/` residual). Logs em `/root/.cache/gaucho-gemini-voz/logs`.
 
 Não coberto: conversão de leitura longa (dezenas de MB) passando pelo Apache público; Safari do iPhone, onde o download de blob abre a folha de compartilhar. Sem publicação.
+
+Publicação do MP3 às 02h04 BRT: commit `4ba82c8`, deploy 0, build `wJtZUa50ElzO2uHHUjbfW` (antes `bqYxQp7T8wGJ-NrUAgo3S`); saúde local 200, pública 200, `POST /api/tts/gemini/mp3` anônimo 401. Log em `/root/.cache/gaucho-gemini-voz/deploy-mp3.log`.
+
+## 2026-11-28 02h25 BRT — Voz da fronteira e jeitos de ler no Gemini TTS (Claude)
+
+Worktree `/root/worktrees/gaucho-gemini-voz` (branch `feat/gemini-voz-gaucha`, sobre `4ba82c8`). Anders escolheu de ouvido a candidata B (`voice_a6u4o3bndd47`, remix do Charon com fonética da fronteira) e pediu a voz normal como opção. `GEMINI_TTS_VOICES` (fronteira, padrão; charon) e `GEMINI_TTS_PERSONAS` (tecnica, causo) substituem `GEMINI_TTS_PROFILE`; Configurações → Voz ganhou os seletores "Voz Gemini TTS" e "Jeito de ler"; o SoundCase leva `geminiVoice` e `geminiPersona` no pedido e no snapshot.
+
+Unitários (RED → GREEN; primeira execução de `npx vitest --run lib/tts/geminiTts.test.ts lib/server/geminiTts.test.ts app/api/tts/gemini/route.test.ts lib/server/soundcase/http.test.ts components/settings/GeminiTtsSettingsFields.test.tsx`: 8 falhas, 15 aprovados):
+
+- `lib/tts/geminiTts.test.ts` › "começa na voz da fronteira e preserva escolhas válidas": RED → GREEN.
+- `lib/tts/geminiTts.test.ts` › "mantém o Charon normal com a mesma voz e a mesma direção de antes": RED (`geminiTtsVoice` inexistente) → GREEN; o texto da direção está fixado por extenso no teste.
+- `lib/tts/geminiTts.test.ts` › "no Charon normal o causo usa a direção de contador de histórias do Pampa": RED → GREEN.
+- `lib/tts/geminiTts.test.ts` › "na voz da fronteira o sotaque mora na voz e a direção fica curta": RED → GREEN.
+- `lib/tts/geminiTts.test.ts` › "na voz da fronteira cadência e expressividade só entram quando saem do padrão": já passava antes da implementação (a direção antiga sempre incluía as duas frases); vale como trava do comportamento novo.
+- `lib/server/geminiTts.test.ts` › "usa a voz da fronteira com direção curta quando ela é a escolhida": RED → GREEN.
+- `app/api/tts/gemini/route.test.ts` › "devolve WAV privado e preserva parágrafos e preferências": RED (esperava os quatro campos) → GREEN.
+- `lib/server/soundcase/http.test.ts` › "leva a voz e o jeito de ler do Gemini para o arquivo": RED → GREEN.
+- `components/settings/GeminiTtsSettingsFields.test.tsx` › "deixa escolher a voz e o jeito de ler, com a cadência compartilhada": RED → GREEN.
+
+Na suíte inteira, `lib/server/soundcase/audio.test.ts` › "gera o trecho do arquivo com Gemini Charon e converte o WAV para FLAC" falhou uma vez (esperava `Charon` com preferências sem voz, que agora caem na fronteira); o teste passou a pedir o Charon normal por extenso, como o worker faz com versões antigas.
+
+Gates finais: Vitest 1.384/1.384 em 246 arquivos (`VITEST_MAX_WORKERS=2`) · typegen 0 · tsc 0 · lint 0 erros (mesmo aviso pré-existente) · build 0, `PGChF5j-6SEcndi54jApD`.
+
+Chrome (xvfb, dados sintéticos, servidores isolados, sobre a build final): gemini-tts-settings 0 (2 cenários; a primeira execução saiu 1 porque a sonda ainda esperava a preferência salva e os pedidos do Pulse e do SoundCase sem voz e jeito de ler; expectativas atualizadas para `fronteira` + `causo`) · chat-column 0 · discover-panel 0 · discover-controls 0 · discover-delete 0 · runtime-ownership 0 · message-longpress 0 (12 cenários, servidor temporário na 3158 derrubado, sem `data/` residual).
+
+Prova real paga (adapter do app, chave do serviço, sem imprimir): `synthesizeGeminiTts` com um trecho científico de 423 caracteres: voz da fronteira + Fronteira Técnica 29,0 s de áudio em 8,7 s; Charon normal + Fronteira Técnica 27,2 s em 8,1 s. Amostras em `/root/.cache/gaucho-gemini-voz/amostras`.
+
+Não coberto: o sotaque em si é juízo de ouvido (Anders aprovou a B pelo causo; o trecho científico foi enviado sem avaliação prévia); deriva de voz entre partes em leitura longa não foi medida; arquivo SoundCase completo com a voz nova pela interface.

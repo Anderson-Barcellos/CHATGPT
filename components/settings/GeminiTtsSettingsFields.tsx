@@ -3,7 +3,8 @@
 import {
   GEMINI_TTS_EXPRESSIVENESS,
   GEMINI_TTS_PACES,
-  GEMINI_TTS_PROFILE,
+  GEMINI_TTS_PERSONAS,
+  GEMINI_TTS_VOICES,
   type GeminiTtsSettings,
 } from "@/lib/tts/geminiTts";
 import { cn } from "@/lib/utils";
@@ -24,14 +25,32 @@ export function GeminiTtsSettingsFields({ settings, onChange, fieldClassName, se
   const labelClassName = cn(!fieldClassName && "text-muted-foreground");
 
   return <>
-    <div className={field}>
+    <label className={field}>
       <span className={labelClassName}>Voz Gemini TTS</span>
-      <div className={select}>Charon · fixa</div>
-    </div>
-    <div className={field}>
-      <span className={labelClassName}>Perfil de leitura</span>
-      <div className={select}>{GEMINI_TTS_PROFILE.label}</div>
-    </div>
+      <select
+        className={select}
+        aria-label="Voz Gemini TTS"
+        value={settings.voice}
+        onChange={(event) => onChange({ ...settings, voice: event.target.value as GeminiTtsSettings["voice"] })}
+      >
+        {Object.entries(GEMINI_TTS_VOICES).map(([id, voice]) => (
+          <option key={id} value={id}>{voice.label}</option>
+        ))}
+      </select>
+    </label>
+    <label className={field}>
+      <span className={labelClassName}>Jeito de ler</span>
+      <select
+        className={select}
+        aria-label="Jeito de ler Gemini TTS"
+        value={settings.persona}
+        onChange={(event) => onChange({ ...settings, persona: event.target.value as GeminiTtsSettings["persona"] })}
+      >
+        {Object.entries(GEMINI_TTS_PERSONAS).map(([id, persona]) => (
+          <option key={id} value={id}>{persona.label}</option>
+        ))}
+      </select>
+    </label>
     <label className={field}>
       <span className={labelClassName}>Cadência da leitura</span>
       <select

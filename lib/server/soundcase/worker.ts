@@ -342,6 +342,9 @@ export async function runNextSoundCaseJob(
                 ttsProvider: version.requestedSettings.ttsProvider ?? "openai",
                 grokVoice: version.requestedSettings.grokVoice ?? "orion",
                 geminiSettings: {
+                  // Versão anterior à escolha de voz foi pedida com o Charon normal e segue nele ao retomar.
+                  voice: version.requestedSettings.geminiVoice ?? "charon",
+                  persona: version.requestedSettings.geminiPersona ?? "tecnica",
                   pace: version.requestedSettings.geminiPace ?? "natural",
                   expressiveness: version.requestedSettings.geminiExpressiveness ?? "equilibrada",
                 },

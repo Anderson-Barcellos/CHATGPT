@@ -139,15 +139,20 @@ try {
     assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), '/chat');
     assert.equal(await page.title(), 'GPT - Cliente IA Multi-Modal');
     await page.locator('.gc-assistant-bubble').first().waitFor();
-    // Configurações: Charon e Fronteira Técnica fixos; trocar a cadência para calma.
+    // Configurações: voz da fronteira e Fronteira Técnica de saída; escolher o causo e a cadência calma.
     await page.evaluate(() => window.dispatchEvent(new Event('gaucho:open-settings')));
     const settings = page.locator('[data-slot="gemini-tts-settings"]');
-    await settings.getByText('Charon · fixa').scrollIntoViewIfNeeded();
+    const voiceSelect = settings.getByRole('combobox', { name: 'Voz Gemini TTS' });
+    await voiceSelect.scrollIntoViewIfNeeded();
+    assert.equal(await voiceSelect.inputValue(), 'fronteira');
+    assert.deepEqual(await voiceSelect.locator('option').allTextContents(), ['Charon da fronteira', 'Charon normal']);
+    assert.equal(await settings.getByRole('combobox', { name: 'Jeito de ler Gemini TTS' }).inputValue(), 'tecnica');
+    await settings.getByRole('combobox', { name: 'Jeito de ler Gemini TTS' }).selectOption('causo');
     await settings.getByRole('combobox', { name: 'Cadência Gemini TTS' }).selectOption('calmo');
     await settings.getByRole('combobox', { name: 'Expressividade Gemini TTS' }).selectOption('alta');
     await settings.screenshot({ path: path.join(out, `settings-${width}.png`) });
     const stored = await page.evaluate(() => localStorage.getItem('gaucho:gemini-tts:v1'));
-    assert.deepEqual(JSON.parse(stored), { pace: 'calmo', expressiveness: 'alta' });
+    assert.deepEqual(JSON.parse(stored), { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta' });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     // Player das mensagens: duas caixinhas; Gemini só inicia ao tocar e manda a cadência escolhida.
@@ -164,7 +169,7 @@ try {
     await page.screenshot({ path: path.join(out, `player-${width}.png`) });
     await page.getByRole('button', { name: "Tocar", exact: true }).first().click();
     await until(() => speechBodies.length > 0, 'pedido Gemini');
-    assert.deepEqual(speechBodies[0], { pace: 'calmo', expressiveness: 'alta', text: 'Resposta sintética curta para leitura.' });
+    assert.deepEqual(speechBodies[0], { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta', text: 'Resposta sintética curta para leitura.' });
     const player = page.locator('[data-audio-engine="gemini-tts"]');
     await player.getByRole('button', { name: 'Pausar', exact: true }).waitFor();
     await player.getByRole('button', { name: 'Baixar áudio Gemini MP3', exact: true }).waitFor();
@@ -244,7 +249,7 @@ try {
     await run.getByRole('button', { name: 'Escolher Gemini TTS com voz Charon' }).click();
     await run.getByRole('button', { name: 'Tocar', exact: true }).click();
     await run.getByText('Charon está lendo').waitFor();
-    assert.deepEqual(speechBodies[1], { pace: 'calmo', expressiveness: 'alta', text: pulseText });
+    assert.deepEqual(speechBodies[1], { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta', text: pulseText });
     await run.getByRole('button', { name: 'Fechar player de áudio' }).click();
 
     await page.goto(`${base}/soundcase`, { waitUntil: 'load' });
@@ -258,7 +263,7 @@ try {
     await page.getByRole('button', { name: 'Ouvir Narração sintética', exact: true }).click();
     await page.getByRole('button', { name: 'Ouvir com Gemini TTS', exact: true }).click();
     await page.getByText('Leitura em andamento', { exact: true }).waitFor();
-    assert.deepEqual(speechBodies[2], { pace: 'calmo', expressiveness: 'alta', text: soundCaseText });
+    assert.deepEqual(speechBodies[2], { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta', text: soundCaseText });
     await page.getByRole('button', { name: 'Parar leitura Realtime', exact: true }).click();
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
     assert.equal(overflow, false, 'sem rolagem horizontal');

@@ -1,4 +1,4 @@
-import { GEMINI_TTS_MODEL, GEMINI_TTS_PROFILE, geminiTtsStyle, type GeminiTtsSettings } from "../tts/geminiTts";
+import { GEMINI_TTS_MODEL, geminiTtsStyle, geminiTtsVoice, type GeminiTtsSettings } from "../tts/geminiTts";
 
 const CHUNK_LIMIT = 1500;
 const SAMPLE_RATE = 24_000;
@@ -75,6 +75,7 @@ type Interaction = {
 
 export async function synthesizeGeminiTts(text: string, apiKey: string, settings: GeminiTtsSettings, signal: AbortSignal) {
   const style = geminiTtsStyle(settings);
+  const voice = geminiTtsVoice(settings);
   const samples: Buffer[] = [];
   let size = 0;
   for (const chunk of splitText(text)) {
@@ -88,7 +89,7 @@ export async function synthesizeGeminiTts(text: string, apiKey: string, settings
         store: false,
         input: [{ type: "user_input", content: [{ type: "text", text: chunk, annotations: [{ type: "speech_metadata", style }] }] }],
         response_format: { type: "audio" },
-        generation_config: { speech_config: [{ voice: GEMINI_TTS_PROFILE.voice }] },
+        generation_config: { speech_config: [{ voice }] },
       }),
     });
     if (!response.ok) {

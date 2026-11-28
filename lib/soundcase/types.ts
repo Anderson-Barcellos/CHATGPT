@@ -72,7 +72,9 @@ export interface SoundCaseDirection {
 export interface SoundCaseGenerationSettings {
   ttsProvider?: SoundCaseTtsProvider;
   grokVoice?: string;
-  /** Só com `ttsProvider: "gemini"`: cadência e expressividade do perfil Fronteira Técnica. */
+  /** Só com `ttsProvider: "gemini"`: voz, jeito de ler, cadência e expressividade da leitura. Versões antigas não têm voz nem jeito e foram geradas com Charon normal e Fronteira Técnica. */
+  geminiVoice?: GeminiTtsSettings["voice"];
+  geminiPersona?: GeminiTtsSettings["persona"];
   geminiPace?: GeminiTtsSettings["pace"];
   geminiExpressiveness?: GeminiTtsSettings["expressiveness"];
   automatic: boolean;

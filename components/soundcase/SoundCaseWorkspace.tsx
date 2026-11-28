@@ -113,11 +113,11 @@ export function SoundCaseWorkspace({ variant = "page" }: { variant?: SoundCaseWo
     }
     setGenerating(true);
     try {
-      // Cadência e expressividade do Charon ficam na preferência única de voz e viajam com o pedido.
+      // Voz, jeito de ler, cadência e expressividade do Gemini ficam na preferência única de voz e viajam com o pedido.
       const gemini = settings.ttsProvider === "gemini" ? readGeminiTtsSettings() : null;
       const version = await soundcase.generate({
         ...settings, playbackMode,
-        ...(gemini ? { geminiPace: gemini.pace, geminiExpressiveness: gemini.expressiveness } : {}),
+        ...(gemini ? { geminiVoice: gemini.voice, geminiPersona: gemini.persona, geminiPace: gemini.pace, geminiExpressiveness: gemini.expressiveness } : {}),
       });
       setPendingRealtimeVersionId(playbackMode === "realtime" ? version.id : null);
       setExpandedVersionId(version.id);
