@@ -4,6 +4,8 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 import { useGeminiTtsSpeech } from "@/hooks/useGeminiTtsSpeech";
 
+const toastError = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { error: toastError } }));
 vi.mock("@/lib/tts/browserAudio", () => ({
   primeBrowserAudio: vi.fn(),
   describeAudioPlayError: vi.fn(() => "Áudio bloqueado"),
@@ -314,5 +316,67 @@ describe("controles da leitura Gemini", () => {
     expect(latest!.status).toBe("paused");
     expect(latest!.generationError).toMatch(/limite do Gemini TTS/);
     expect(latest!.audioUrl).toBeNull();
+  });
+});
+
+
+describe("salvar a leitura Gemini em MP3", () => {
+  const mp3Response = () => ({ ok: true, blob: async () => new Blob([new Uint8Array(8)], { type: "audio/mpeg" }) });
+
+  it("converte o WAV completo uma vez e baixa como MP3", async () => {
+    await act(async () => { void latest!.start({ text: longText }); });
+    await flush();
+    await answer(0, seconds(2));
+    expect(latest!.canDownload).toBe(false);
+    for (let index = 1; index < pending.length; index += 1) await answer(index, seconds(2));
+    expect(latest!.canDownload).toBe(true);
+
+    const convert = vi.fn(async (...args: [string, RequestInit]) => { void args; return mp3Response(); });
+    vi.stubGlobal("fetch", convert);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    await act(async () => { await latest!.downloadAudio(); });
+
+    expect(convert).toHaveBeenCalledTimes(1);
+    const [url, init] = convert.mock.calls[0];
+    expect(url).toContain("/api/tts/gemini/mp3");
+    expect((init.body as Blob).size).toBe(44 + 2 * 24_000 * 2 * latest!.totalClips);
+    expect(click).toHaveBeenCalledTimes(1);
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe("leitura-gemini.mp3");
+    expect(latest!.isSaving).toBe(false);
+
+    await act(async () => { await latest!.downloadAudio(); });
+    expect(convert).toHaveBeenCalledTimes(1);
+    expect(click).toHaveBeenCalledTimes(2);
+  });
+
+  it("não salva antes de a geração terminar", async () => {
+    await act(async () => { void latest!.start({ text: longText }); });
+    await flush();
+    await answer(0, seconds(2));
+    const requests = pending.length;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    await act(async () => { await latest!.downloadAudio(); });
+
+    expect(pending).toHaveLength(requests);
+    expect(click).not.toHaveBeenCalled();
+  });
+
+  it("avisa quando a conversão falha e deixa tentar de novo", async () => {
+    await act(async () => { void latest!.start({ text: "Bah, que tarde linda." }); });
+    await flush();
+    await answer(0, seconds(2));
+    const convert = vi.fn()
+      .mockResolvedValueOnce({ ok: false, json: async () => ({ error: "Não foi possível converter o áudio para MP3." }) })
+      .mockResolvedValueOnce(mp3Response());
+    vi.stubGlobal("fetch", convert);
+    const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+
+    await act(async () => { await latest!.downloadAudio(); });
+    expect(toastError).toHaveBeenCalledWith("Não foi possível converter o áudio para MP3.");
+    expect(click).not.toHaveBeenCalled();
+    expect(latest!.isSaving).toBe(false);
+
+    await act(async () => { await latest!.downloadAudio(); });
+    expect(click).toHaveBeenCalledTimes(1);
   });
 });

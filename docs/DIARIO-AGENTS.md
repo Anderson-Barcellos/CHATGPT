@@ -2243,3 +2243,11 @@ Publicação 20h45 BRT com autorização de Anders: commit `c93bd70` (fast-forwa
 Gates e lacunas no TEST_LOGS.md; estado da frente e a pendência da chave no BACKLOG.
 
 Publicação 00h13 BRT com autorização de Anders: commit `2b30a9a` (fast-forward na `main`), `bash scripts/deploy.sh --from /root/worktrees/gaucho-gemini-player` saiu 0, build `bqYxQp7T8wGJ-NrUAgo3S`, backup em `/root/.cache/gaucho-deploy/20261128T031307Z/next-before`. Só `chatgpt.service` reiniciado. Anders relatou que a leitura Gemini funcionou bem com a tela desligada.
+
+### 2026-11-28 01:55 - Bancada de vozes gaúchas e salvar em MP3
+
+**Contexto.** Anders liberou a chave Gemini do serviço para criar vozes, aceitou MP3 no arquivo salvo e pediu a voz normal como opção.
+
+**Detalhes.** Quatro vozes candidatas criadas por `POST /v1beta/voices` (três remixes do Charon e uma desenhada), com amostras do mesmo causo enviadas a Anders; IDs e prompts no BACKLOG e em `/root/.cache/gaucho-gemini-voz`. O catálogo pt-BR do Google (107 vozes) não tem voz regional. A conversão para MP3 ficou no servidor, no molde de `/api/tts/xai/merge`, em vez de codificar no navegador: sem dependência nova e sem travar o celular. Worktree `/root/worktrees/gaucho-gemini-voz`, sem commit nem publicação.
+
+Gates e lacunas no TEST_LOGS.md; estado da frente no BACKLOG.

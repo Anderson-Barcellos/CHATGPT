@@ -13,8 +13,8 @@ const assistantTts = {
 const reading = {
   status: "speaking", error: null as string | null, generationError: null as string | null, firstAudioMs: 900,
   clipIndex: 1, totalClips: 5, generatedClips: 3, currentTime: 75, duration: 250, durationEstimated: true,
-  bufferedTime: 150, audioUrl: null as string | null, isActive: true, canResume: false,
-  start: vi.fn(), stop: vi.fn(), stopPlayback: vi.fn(), toggle: vi.fn(), seekBy: vi.fn(),
+  bufferedTime: 150, audioUrl: null as string | null, canDownload: false, isSaving: false, isActive: true, canResume: false,
+  start: vi.fn(), stop: vi.fn(), stopPlayback: vi.fn(), toggle: vi.fn(), seekBy: vi.fn(), downloadAudio: vi.fn(),
 };
 let gemini = { ...reading };
 
@@ -79,19 +79,24 @@ describe("MiniAudioPlayer com Gemini TTS", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("deixa salvar só depois da geração completa", async () => {
+  it("deixa salvar em MP3 só depois da geração completa", async () => {
     await openGemini();
-    expect(button("Salvar WAV após a geração completa")!.disabled).toBe(true);
-    expect(host.querySelector("a[download]")).toBeNull();
+    expect(button("Baixar MP3 após a geração completa")!.disabled).toBe(true);
 
     await act(async () => root!.unmount());
     root = createRoot(host);
-    await openGemini({ status: "paused", generatedClips: 5, durationEstimated: false, audioUrl: "blob:leitura", isActive: false, canResume: true });
-    const link = host.querySelector<HTMLAnchorElement>("a[download]")!;
-    expect(link.getAttribute("aria-label")).toBe("Baixar áudio Gemini WAV");
-    expect(link.getAttribute("href")).toBe("blob:leitura");
+    await openGemini({ status: "paused", generatedClips: 5, durationEstimated: false, audioUrl: "blob:leitura", canDownload: true, isActive: false, canResume: true });
+    expect(button("Baixar áudio Gemini MP3")!.disabled).toBe(false);
+    await click("Baixar áudio Gemini MP3");
+    expect(gemini.downloadAudio).toHaveBeenCalledTimes(1);
     expect(host.textContent).toContain("4:10");
     expect(host.textContent).not.toContain("~4:10");
+  });
+
+  it("trava o botão enquanto converte para MP3", async () => {
+    await openGemini({ status: "paused", generatedClips: 5, audioUrl: "blob:leitura", canDownload: true, isSaving: true, isActive: false, canResume: true });
+
+    expect(button("Convertendo para MP3…")!.disabled).toBe(true);
   });
 
   it("mostra a falha de geração quando a escuta está parada", async () => {

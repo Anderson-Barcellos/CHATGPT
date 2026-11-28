@@ -4,6 +4,18 @@
 
 **Publicada em 28/11/2026 às 00h13 BRT** com autorização de Anders: commit `2b30a9a` (fast-forward na `main`), `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-player` (origem a **preservar**), build `bqYxQp7T8wGJ-NrUAgo3S`, backup da `-pYNHBig_t4TeO3qzHYP5` em `/root/.cache/gaucho-deploy/20261128T031307Z/next-before`. Saúde local e pública 200, rota anônima 401, chunk público com os controles. Anders confirmou no aparelho que a leitura Gemini segue com a tela desligada, o que fecha a pendência da entrega de 27/11. Segue aberto: voz remixada (depende de Anders liberar a chave do serviço) e salvar em MP3.
 
+### 2026-11-28 01:55 - Salvar em MP3 pronto para revisão; voz normal fica como opção
+
+Context: Anders respondeu em 28/11 que o arquivo salvo pode ser MP3 e pediu que a voz normal (o Charon de hoje) continue como opção ao lado da gaúcha.
+Details: MP3 implementado na worktree `/root/worktrees/gaucho-gemini-voz` (branch `feat/gemini-voz-gaucha`, base `7796ffc`, sem commit, sem publicação), build candidata `wJtZUa50ElzO2uHHUjbfW`. Rota `POST /api/tts/gemini/mp3` (ffmpeg local, até 100 MB, sem chamar o Google); o player baixa `leitura-gemini.mp3`. 1.377 testes, tsc, lint, build e sete sondas Chrome aprovados (TEST_LOGS.md). DECISÃO: o seletor de voz em Configurações → Voz só será montado depois de Anders escolher a candidata, porque rótulos como "Gemini TTS · Charon" dependem de a vencedora ser remix do Charon (A, B, C) ou voz nova (D). A opção normal deve manter voz e instrução atuais sem mudança de som.
+Notes: esta worktree carrega também a nota das vozes abaixo; a `main` não tem nenhuma das duas até o próximo commit.
+
+### 2026-11-28 01:45 - Vozes candidatas criadas; aguardando o ouvido de Anders
+
+Context: Anders liberou em 28/11 o uso da chave Gemini do serviço para a bancada de vozes. O catálogo do Google tem 107 vozes pt-BR, todas com sotaque "Brazilian Portuguese" e nenhuma regional, então a voz gaúcha só sai por remix ou desenho.
+Details: quatro vozes guardadas no projeto Google (vencem em 28/11/2027 sem uso): A `voice_uguu3anb5qy3` (remix do Charon, só o lugar), B `voice_a6u4o3bndd47` (remix com descrição fonética: R vibrante, S sem chiado, E e O finais plenos, T e D dentais), C `voice_x5a3pmea1g13` (fonética mais contador de causo sessentão) e D `voice_sfxdcascqzzi` (desenhada do zero, homem de Alegrete). O mesmo causo foi sintetizado com o Charon atual (24,5 s) e com cada candidata usando estilo curto de uma frase (28,7 a 34,8 s). Amostras, prompts e utilitário em `/root/.cache/gaucho-gemini-voz`. Nada no código mudou ainda.
+Notes: o agente não ouve áudio; a escolha é de Anders. Depois da escolha: trocar a voz em `GEMINI_TTS_PROFILE`, encurtar o estilo e oferecer as personas Causo e Fronteira Técnica em Configurações → Voz; apagar as candidatas rejeitadas com `DELETE /v1beta/voices/{id}`.
+
 ### 2026-11-28 00:10 - Controles do player prontos para revisão; sotaque aguarda decisão
 
 Context: Anders pediu em 27/11/2026 (noite) três coisas para o Gemini TTS: afinar o sotaque (gaúcho dos lados do Alegrete, cadência de causo em roda de mate), trazer a persona de leitura científica do Pampa e dar ao player os mesmos controles do Grok, podendo gerar, escutar e seguir gerando.

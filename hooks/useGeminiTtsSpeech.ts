@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { readGeminiTtsSettings } from "@/hooks/useGeminiTtsSettings";
 import { soundCaseApi } from "@/lib/soundcase/api";
 import { describeAudioPlayError, primeBrowserAudio } from "@/lib/tts/browserAudio";
@@ -37,10 +38,12 @@ type SpeechState = {
   durationEstimated: boolean;
   /** Segundos já gerados em sequência a partir do início; é até onde dá para avançar. */
   bufferedTime: number;
+  /** O WAV completo está sendo convertido para MP3 no servidor. */
+  isSaving: boolean;
 };
 const idle: SpeechState = {
   status: "idle", versionId: null, firstAudioMs: null, error: null, audioUrl: null, clipIndex: 0, totalClips: 0,
-  generatedClips: 0, generationError: null, currentTime: 0, duration: 0, durationEstimated: false, bufferedTime: 0,
+  generatedClips: 0, generationError: null, currentTime: 0, duration: 0, durationEstimated: false, bufferedTime: 0, isSaving: false,
 };
 /** A rota devolve PCM 16 bits mono a 24 kHz depois de um cabeçalho de 44 bytes. */
 const WAV_HEADER_BYTES = 44;
@@ -63,6 +66,10 @@ type Session = {
   durations: (number | undefined)[];
   chars: number[];
   mergedUrl: string | null;
+  /** WAV completo e o MP3 já convertido dele, para salvar sem converter de novo. */
+  merged: Blob | null;
+  mp3Url: string | null;
+  saving: boolean;
   index: number;
   /** A reprodução chegou numa parte que ainda não foi gerada. */
   waiting: boolean;
@@ -163,6 +170,7 @@ export function useGeminiTtsSpeech() {
     session.request.abort();
     for (const url of session.urls) if (url) URL.revokeObjectURL(url);
     if (session.mergedUrl && !session.urls.includes(session.mergedUrl)) URL.revokeObjectURL(session.mergedUrl);
+    if (session.mp3Url) URL.revokeObjectURL(session.mp3Url);
   }, []);
 
   const stop = useCallback(() => {
@@ -304,7 +312,7 @@ export function useGeminiTtsSpeech() {
     const versionId = "versionId" in input ? input.versionId : null;
     const session: Session = {
       request: new AbortController(), versionId, startedAt: performance.now(),
-      blobs: [], urls: [], durations: [], chars: [], mergedUrl: null, index: 0, waiting: true, live: false,
+      blobs: [], urls: [], durations: [], chars: [], mergedUrl: null, merged: null, mp3Url: null, saving: false, index: 0, waiting: true, live: false,
       wantsPlay: true, pendingSeek: null, completed: false, failure: null,
     };
     sessionRef.current = session;
@@ -343,7 +351,8 @@ export function useGeminiTtsSpeech() {
       await Promise.all(Array.from({ length: Math.min(GEMINI_TTS_PART_CONCURRENCY, parts.length) }, worker));
       if (signal.aborted || sessionRef.current !== session) return;
 
-      session.mergedUrl = parts.length === 1 ? session.urls[0]! : URL.createObjectURL(joinGeminiWavs(session.blobs));
+      session.merged = parts.length === 1 ? session.blobs[0] : joinGeminiWavs(session.blobs);
+      session.mergedUrl = parts.length === 1 ? session.urls[0]! : URL.createObjectURL(session.merged);
       setState((current) => ({ ...current, audioUrl: session.mergedUrl }));
     } catch (error) {
       if (signal.aborted || sessionRef.current !== session) return;
@@ -424,6 +433,45 @@ export function useGeminiTtsSpeech() {
     if (resume) void play(session, audio);
   }, [play]);
 
+  /** Salva a leitura completa em MP3; o servidor só converte o WAV que o navegador já tem. */
+  const downloadAudio = useCallback(async () => {
+    const session = sessionRef.current;
+    if (!session?.merged || session.saving) return;
+    session.saving = true;
+    setState((current) => ({ ...current, isSaving: true }));
+    try {
+      if (!session.mp3Url) {
+        const response = await fetch(apiUrl("/api/tts/gemini/mp3"), {
+          method: "POST",
+          headers: { "Content-Type": "audio/wav" },
+          body: session.merged,
+          signal: AbortSignal.any([session.request.signal, AbortSignal.timeout(150_000)]),
+        });
+        if (!response.ok) {
+          const result = await response.json().catch(() => null);
+          throw new Error(result?.error ?? "Não foi possível converter o áudio para MP3.");
+        }
+        const mp3 = await response.blob();
+        if (sessionRef.current !== session) return;
+        session.mp3Url = URL.createObjectURL(new Blob([mp3], { type: "audio/mpeg" }));
+      }
+      const anchor = document.createElement("a");
+      anchor.href = session.mp3Url;
+      anchor.download = "leitura-gemini.mp3";
+      anchor.rel = "noopener";
+      document.body.appendChild(anchor);
+      anchor.click();
+      anchor.remove();
+    } catch (error) {
+      if (sessionRef.current !== session) return;
+      toast.error(error instanceof DOMException && error.name === "TimeoutError" ? "A conversão para MP3 demorou demais."
+        : error instanceof Error ? error.message : "Não foi possível converter o áudio para MP3.");
+    } finally {
+      session.saving = false;
+      if (sessionRef.current === session) setState((current) => ({ ...current, isSaving: false }));
+    }
+  }, []);
+
   useEffect(() => release, [release]);
 
   return {
@@ -431,10 +479,12 @@ export function useGeminiTtsSpeech() {
     errorVersionId: state.error ? state.versionId : null,
     isActive: state.status === "connecting" || state.status === "speaking",
     canResume: state.status === "ready" || state.status === "paused" || state.status === "completed",
+    canDownload: state.audioUrl !== null,
     toggle,
     start,
     stop,
     stopPlayback,
     seekBy,
+    downloadAudio,
   };
 }

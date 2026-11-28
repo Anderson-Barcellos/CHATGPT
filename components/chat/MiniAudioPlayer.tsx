@@ -269,16 +269,13 @@ export function MiniAudioPlayer({
             <PlayerButton title="Parar" onClick={gemini.stopPlayback} disabled={gemini.status === "idle" || gemini.status === "error"}>
               <Square className="size-3.5" />
             </PlayerButton>
-            {gemini.audioUrl ? (
-              <a className="flex size-7 shrink-0 items-center justify-center rounded-lg hover:bg-background/70"
-                href={gemini.audioUrl} download="leitura-charon.wav" title="Baixar áudio completo" aria-label="Baixar áudio Gemini WAV">
-                <Download className="size-3.5" />
-              </a>
-            ) : (
-              <PlayerButton title="Salvar WAV após a geração completa" onClick={() => undefined} disabled>
-                <Download className="size-3.5" />
-              </PlayerButton>
-            )}
+            <PlayerButton
+              title={gemini.isSaving ? "Convertendo para MP3…" : gemini.canDownload ? "Baixar áudio Gemini MP3" : "Baixar MP3 após a geração completa"}
+              onClick={() => void gemini.downloadAudio()}
+              disabled={!gemini.canDownload || gemini.isSaving}
+            >
+              {gemini.isSaving ? <LoaderCircle className="size-3.5 animate-spin" /> : <Download className="size-3.5" />}
+            </PlayerButton>
           </>
         )}
       </div>

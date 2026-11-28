@@ -130,6 +130,8 @@ try {
         if (soundCasePath.endsWith(versionId)) return route.fulfill({ json: { version } });
         if (soundCasePath.endsWith('/versions')) return route.fulfill({ json: { versions: [summary] } });
       }
+      // A conversão para MP3 é local (ffmpeg do servidor isolado), sem provedor pago: passa de verdade.
+      if (url.pathname.endsWith('/api/tts/gemini/mp3')) return route.continue();
       if (/\/api\/tts/.test(url.pathname)) return route.fulfill({ status: 503, json: { error: 'QA sem áudio pago' } });
       return route.continue();
     });
@@ -165,7 +167,7 @@ try {
     assert.deepEqual(speechBodies[0], { pace: 'calmo', expressiveness: 'alta', text: 'Resposta sintética curta para leitura.' });
     const player = page.locator('[data-audio-engine="gemini-tts"]');
     await player.getByRole('button', { name: 'Pausar', exact: true }).waitFor();
-    await player.getByRole('link', { name: 'Baixar áudio Gemini WAV' }).waitFor();
+    await player.getByRole('button', { name: 'Baixar áudio Gemini MP3', exact: true }).waitFor();
     await player.getByRole('button', { name: 'Pausar', exact: true }).click();
     await player.getByText('Leitura pausada').waitFor();
     await player.getByRole('button', { name: 'Tocar', exact: true }).click();
@@ -181,11 +183,20 @@ try {
     await player.getByText('Leitura pausada').waitFor();
     assert.equal(await page.evaluate(() => window.geminiQaAudio.paused), true);
     assert.equal(await page.evaluate(() => window.geminiQaAudio.currentTime), 0);
-    await player.getByRole('link', { name: 'Baixar áudio Gemini WAV' }).waitFor();
+    await player.getByRole('button', { name: 'Baixar áudio Gemini MP3', exact: true }).waitFor();
     await page.screenshot({ path: path.join(out, `player-parado-${width}.png`) });
     await player.getByRole('button', { name: 'Tocar', exact: true }).click();
     await player.getByText('Charon está lendo').waitFor();
     assert.equal(speechBodies.length, 1, 'parar e tocar de novo reaproveita o WAV');
+    // Salvar: o servidor converte o WAV em MP3 e o navegador baixa o arquivo.
+    const [download] = await Promise.all([
+      page.waitForEvent('download', { timeout: 20000 }),
+      player.getByRole('button', { name: 'Baixar áudio Gemini MP3', exact: true }).click(),
+    ]);
+    assert.equal(download.suggestedFilename(), 'leitura-gemini.mp3');
+    const saved = await readFile(await download.path());
+    assert.ok(saved.length > 2000, 'MP3 salvo vazio');
+    assert.ok(saved.subarray(0, 3).toString('latin1') === 'ID3' || (saved[0] === 0xff && (saved[1] & 0xe0) === 0xe0), 'arquivo salvo não é MP3');
 
     const [otherTab] = await Promise.all([
       page.waitForEvent('popup'),

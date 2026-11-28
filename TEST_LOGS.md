@@ -792,3 +792,24 @@ Chrome (xvfb, dados sintéticos, servidores isolados): gemini-tts-settings 0 (2 
 Não coberto: troca de parte durante o avanço em navegador real (a sonda usa um WAV de parte única; o salto entre partes só tem unitário em jsdom); Safari do iPhone; nenhuma chamada paga ao Google nesta rodada. Sem publicação.
 
 Publicação 00h13 BRT: deploy 0, build `bqYxQp7T8wGJ-NrUAgo3S` (antes `-pYNHBig_t4TeO3qzHYP5`); saúde local 200, pública 200, `POST /api/tts/gemini` anônimo 401, chunk público `chunks/2n6_3wmw-g0wy.js` com "Salvar WAV após a geração completa". Log em `/root/.cache/gaucho-gemini-player/deploy.log`. Leitura com a tela desligada confirmada por Anders no aparelho (relato, sem sonda).
+
+## 2026-11-28 01h55 BRT — Salvar a leitura Gemini em MP3 (Claude)
+
+Worktree `/root/worktrees/gaucho-gemini-voz` (branch `feat/gemini-voz-gaucha`, base `7796ffc`, sem commit). Anders respondeu "pode ser mp3 sim" à pendência do arquivo salvo em WAV. Rota nova `POST /api/tts/gemini/mp3` converte com o ffmpeg local o WAV completo que o navegador já tem; `useGeminiTtsSpeech` ganhou `downloadAudio`, `canDownload` e `isSaving`, e o botão de salvar virou botão (antes era link para o WAV).
+
+Unitários (RED → GREEN, `npx vitest --run app/api/tts/gemini/mp3 hooks/useGeminiTtsSpeech.test.tsx components/chat/MiniAudioPlayer.gemini.test.tsx`: na primeira execução 5 falhas, 17 aprovados e o arquivo da rota sem carregar por módulo inexistente):
+
+- `app/api/tts/gemini/mp3/route.test.ts` › "exige autenticação antes de aceitar áudio": RED (módulo inexistente) → GREEN.
+- `app/api/tts/gemini/mp3/route.test.ts` › "recusa o que não é WAV": RED (módulo inexistente) → GREEN.
+- `app/api/tts/gemini/mp3/route.test.ts` › "converte o WAV da leitura num MP3 íntegro com a mesma duração": RED (módulo inexistente) → falhou de novo com a rota pronta (`expected NaN to be greater than 1.4`: o ffprobe não mede duração de MP3 pelo pipe; o teste passou a medir num arquivo temporário) → GREEN com ffmpeg real, 1,5 s de WAV virando MP3 de 1,4 a 1,7 s.
+- `hooks/useGeminiTtsSpeech.test.tsx` › "converte o WAV completo uma vez e baixa como MP3": RED (`canDownload` indefinido) → GREEN.
+- `hooks/useGeminiTtsSpeech.test.tsx` › "não salva antes de a geração terminar": RED (`downloadAudio is not a function`) → GREEN.
+- `hooks/useGeminiTtsSpeech.test.tsx` › "avisa quando a conversão falha e deixa tentar de novo": RED → GREEN.
+- `components/chat/MiniAudioPlayer.gemini.test.tsx` › "deixa salvar em MP3 só depois da geração completa": RED (botão ausente) → GREEN.
+- `components/chat/MiniAudioPlayer.gemini.test.tsx` › "trava o botão enquanto converte para MP3": RED (botão ausente) → GREEN.
+
+Gates finais: Vitest 1.377/1.377 em 246 arquivos (`VITEST_MAX_WORKERS=2`) · typegen 0 · tsc 0 · lint 0 erros (mesmo aviso pré-existente) · build 0, `wJtZUa50ElzO2uHHUjbfW`, com `/api/tts/gemini/mp3` entre as rotas (o aviso do Turbopack sobre `process.exit` em `instrumentation.ts` é anterior).
+
+Chrome (xvfb, dados sintéticos, servidores isolados, sobre a build final): gemini-tts-settings 0 (2 cenários; agora baixa de verdade `leitura-gemini.mp3` pela rota do servidor isolado e confere o cabeçalho MP3; aba oculta e janela minimizada seguem 0/2) · chat-column 0 · discover-panel 0 · discover-controls 0 · discover-delete 0 · runtime-ownership 0 · message-longpress 0 (12 cenários, servidor temporário na 3158 derrubado, sem `data/` residual). Logs em `/root/.cache/gaucho-gemini-voz/logs`.
+
+Não coberto: conversão de leitura longa (dezenas de MB) passando pelo Apache público; Safari do iPhone, onde o download de blob abre a folha de compartilhar. Sem publicação.
