@@ -2259,3 +2259,5 @@ Gates e lacunas no TEST_LOGS.md; estado da frente no BACKLOG.
 **Detalhes.** `lib/tts/geminiTts.ts` passou a ter vozes e jeitos de ler em vez de um perfil fixo. A direção curta só vale para a voz remixada; o Charon normal conserva a direção longa porque nele o sotaque depende do texto da direção. Preferências salvas sem voz caem na fronteira (decisão: é a voz que Anders escolheu); versões antigas do SoundCase caem no Charon normal no worker, para retomar no que foi pedido. O rótulo do player em espera virou "Pronto para ler", por não saber o jeito escolhido.
 
 Gates, prova real e lacunas no TEST_LOGS.md; estado e decisões no BACKLOG.
+
+Publicações de 28/11 com autorização de Anders, ambas por `bash scripts/deploy.sh --from /root/worktrees/gaucho-gemini-voz`: 02h04 BRT, MP3 (commit `4ba82c8`, build `wJtZUa50ElzO2uHHUjbfW`); 02h18 BRT, voz da fronteira (commit `2098ce3`, build `PGChF5j-6SEcndi54jApD`). Só `chatgpt.service` reiniciado nas duas.

@@ -1,6 +1,9 @@
 # BACKLOG
 
-## Gemini TTS · controles do player publicados; voz gaúcha em andamento
+## Gemini TTS · voz da fronteira, MP3 e controles do player — publicada
+
+**Voz da fronteira publicada em 28/11/2026 às 02h18 BRT** com autorização de Anders: commit `2098ce3`, `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-voz` (origem a **preservar**), build `PGChF5j-6SEcndi54jApD`. **MP3 publicado às 02h04 BRT**: commit `4ba82c8`, build `wJtZUa50ElzO2uHHUjbfW`. Saúde local e pública 200, rotas anônimas 401, chunk público com "Charon da fronteira". Em aberto: Anders ouvir leitura longa e trecho científico na voz nova; decidir se apaga as candidatas A, C e D; push dos commits pelo Anders (o classificador barra o do agente).
+
 
 **Publicada em 28/11/2026 às 00h13 BRT** com autorização de Anders: commit `2b30a9a` (fast-forward na `main`), `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-player` (origem a **preservar**), build `bqYxQp7T8wGJ-NrUAgo3S`, backup da `-pYNHBig_t4TeO3qzHYP5` em `/root/.cache/gaucho-deploy/20261128T031307Z/next-before`. Saúde local e pública 200, rota anônima 401, chunk público com os controles. Anders confirmou no aparelho que a leitura Gemini segue com a tela desligada, o que fecha a pendência da entrega de 27/11. Segue aberto: voz remixada (depende de Anders liberar a chave do serviço) e salvar em MP3.
 

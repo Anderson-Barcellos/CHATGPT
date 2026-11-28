@@ -841,3 +841,5 @@ Chrome (xvfb, dados sintéticos, servidores isolados, sobre a build final): gemi
 Prova real paga (adapter do app, chave do serviço, sem imprimir): `synthesizeGeminiTts` com um trecho científico de 423 caracteres: voz da fronteira + Fronteira Técnica 29,0 s de áudio em 8,7 s; Charon normal + Fronteira Técnica 27,2 s em 8,1 s. Amostras em `/root/.cache/gaucho-gemini-voz/amostras`.
 
 Não coberto: o sotaque em si é juízo de ouvido (Anders aprovou a B pelo causo; o trecho científico foi enviado sem avaliação prévia); deriva de voz entre partes em leitura longa não foi medida; arquivo SoundCase completo com a voz nova pela interface.
+
+Publicação da voz às 02h18 BRT: commit `2098ce3`, deploy 0, build `PGChF5j-6SEcndi54jApD` (antes `wJtZUa50ElzO2uHHUjbfW`); saúde local 200, pública 200, `POST /api/tts/gemini` anônimo 401, chunk público com "Charon da fronteira". Log em `/root/.cache/gaucho-gemini-voz/deploy-voz.log`.

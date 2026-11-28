@@ -24,6 +24,8 @@ Principais areas:
 
 ## Estado atual do projeto
 
+Publicada em 28/11/2026 às 02h18 BRT a build `PGChF5j-6SEcndi54jApD` (commit `2098ce3`), da worktree `/root/worktrees/gaucho-gemini-voz` (**preservar**): Gemini TTS com a voz "Charon da fronteira" como padrão (remix do Charon guardado no projeto Google, ID em `GEMINI_TTS_VOICES`; sotaque na voz, direção curta), "Charon normal" como opção e dois jeitos de ler (Fronteira Técnica e Causo de roda de mate) em Configurações → Voz. A mesma worktree publicou às 02h04 a build `wJtZUa50ElzO2uHHUjbfW` (commit `4ba82c8`): salvar a leitura Gemini em MP3 por `/api/tts/gemini/mp3`. Backups em `/root/.cache/gaucho-deploy/20261128T051834Z/next-before` e `/root/.cache/gaucho-deploy/20261128T050413Z/next-before`.
+
 Publicada em 28/11/2026 às 00h13 BRT a build `bqYxQp7T8wGJ-NrUAgo3S` (commit `2b30a9a`), da worktree `/root/worktrees/gaucho-gemini-player` (**preservar**): player do Gemini TTS com parar (só a escuta; a geração continua), voltar e avançar 15 s, barra com tempo e salvar WAV. Backup da anterior em `/root/.cache/gaucho-deploy/20261128T031307Z/next-before`. Anders confirmou no aparelho, em 28/11, que a leitura Gemini segue com a tela desligada. Sotaque por voz remixada aguarda liberação da chave (BACKLOG).
 
 Publicada em 27/11/2026 às 20h45 BRT a build `-pYNHBig_t4TeO3qzHYP5` (commit `c93bd70`), da worktree `/root/worktrees/gaucho-grafite` (**preservar**): escuro na paleta Grafite. Backup da anterior em `/root/.cache/gaucho-deploy/20261127T234539Z/next-before`. A splash (`--gc-bg-splash`) segue no azul-petróleo antigo.
