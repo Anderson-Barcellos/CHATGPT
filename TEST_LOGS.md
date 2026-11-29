@@ -874,3 +874,11 @@ Chrome (xvfb, servidores isolados, sobre a build final): gemini-tts-settings 0 (
 Sonda nova `scripts/qa-gemini-live.mjs`, de ponta a ponta com o Google real (a chave do serviço, uso liberado por Anders): rotas anônimas 401, escolher o motor não inicia leitura, tocar, avançar duas vezes e voltar com a escuta ainda no começo, pausar, retomar, parar sem descartar, esperar a geração, salvar `leitura-gemini-live.mp3`, tocar de novo e avançar quatro vezes, fechar e conferir o descarte no servidor (404). Execuções anteriores à final: 1ª parou no avanço do cenário de celular (o Chrome só tinha baixado 3 s; nasceu o `?from=`); duas pararam no aviso de desvio, uma por leitura de fato encurtada e outra não esclarecida na hora.
 
 Não coberto: Safari do iPhone e tela bloqueada em aparelho (o caminho é o mesmo elemento de áudio do Gemini TTS, mas a fonte agora é um fluxo HTTP, não um blob); a passagem do fluxo pelo Apache público; leitura longa de verdade (20.000 caracteres, com troca de conexão aos 6 minutos, só tem unitário); custo por minuto do Live; restart do serviço no meio de uma leitura (o estado mora na memória). O agente não ouve áudio: sotaque, emendas entre parágrafos e o respiro de 0,28 s dependem do ouvido de Anders. Sem publicação nem commit.
+
+### 2026-11-29 00:43 - Publicação do Gemini Live no mini-player
+
+Gates refeitos na worktree antes do commit `f8da5f0`, fontes idênticas às das sondas de 28/11 (nenhum arquivo de código alterado depois das 16h45): Vitest 1.433/1.433 em 250 arquivos (`--maxWorkers=2`, 66 s) · tsc 0 · lint 0 erros (aviso pré-existente de `_content`) · build 0, `IkbICbQAgkmxJMIAt18yF`. As oito sondas Chrome não foram repetidas: valem as de 28/11 sobre a build `MnRv8EHt7_NmpIeynxWDG`, do mesmo código.
+
+Publicação: deploy 0; saúde local 200 e pública 200; `POST /api/tts/gemini/live` e `POST /api/tts/gemini` anônimos 401; chunk público `static/chunks/3__gbuoc1af7x.js` com "Gemini Live · Charon"; seis units ativas; `data/*.json` com SHA-256 agregado igual antes e depois. O aviso `Found left-over process` do systemd no restart é o pré-existente e o processo antigo encerrou.
+
+Não coberto: leitura Live autenticada pelo Apache público (o fluxo MP3 só foi exercitado em servidor isolado) e tela bloqueada em aparelho; ficam para a primeira escuta de Anders.

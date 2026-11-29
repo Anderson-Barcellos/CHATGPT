@@ -1,8 +1,8 @@
 # BACKLOG
 
-## Gemini Live · leitura contínua no mini-player — pronta para revisão, não publicada
+## Gemini Live · leitura contínua no mini-player — publicada em 29/11/2026
 
-Worktree `/root/worktrees/gaucho-gemini-live-leitura` (branch `feat/gemini-live-leitura`, base `4ad0d03`, **sem commit**), build candidata `MnRv8EHt7_NmpIeynxWDG`. Aguarda Anders ouvir as amostras e autorizar commit e publicação.
+**Publicada em 29/11/2026 às 00h43 BRT** com autorização de Anders, que ouviu as amostras e aprovou: commit `f8da5f0`, `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-live-leitura` (origem a **preservar**), build `IkbICbQAgkmxJMIAt18yF`, backup da `PGChF5j-6SEcndi54jApD` em `/root/.cache/gaucho-deploy/20261129T034334Z/next-before`. 1.433 testes, tsc, lint e build refeitos antes do commit; saúde local e pública 200, rotas anônimas 401, chunk público com "Gemini Live · Charon". Em aberto: primeira escuta real pelo Apache público e com tela bloqueada (depende de Anders no aparelho), custo por minuto do Live, número lido errado sem aviso, e leituras em andamento caem num restart do serviço.
 
 ### 2026-11-28 15:30 - Gemini Live como terceiro motor do mini-player
 

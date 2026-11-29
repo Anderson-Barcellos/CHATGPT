@@ -24,7 +24,7 @@ Principais areas:
 
 ## Estado atual do projeto
 
-Pronta para revisão em 28/11/2026, **não publicada nem commitada**: leitura contínua com o Gemini Live (`gemini-3.8-live`) como terceiro motor do mini-player, na worktree `/root/worktrees/gaucho-gemini-live-leitura` (branch `feat/gemini-live-leitura`). O servidor segura a sessão Live e devolve MP3 em fluxo por `/api/tts/gemini/live`; estado em memória no processo. Detalhes e armadilhas do Live no BACKLOG.
+Publicada em 29/11/2026 às 00h43 BRT a build `IkbICbQAgkmxJMIAt18yF` (commit `f8da5f0`), da worktree `/root/worktrees/gaucho-gemini-live-leitura` (**preservar**): leitura contínua com o Gemini Live (`gemini-3.8-live`) como terceiro motor do mini-player. Backup da anterior em `/root/.cache/gaucho-deploy/20261129T034334Z/next-before`. O servidor segura a sessão Live e devolve MP3 em fluxo por `/api/tts/gemini/live`; estado em memória no processo. Detalhes e armadilhas do Live no BACKLOG.
 
 Publicada em 28/11/2026 às 02h18 BRT a build `PGChF5j-6SEcndi54jApD` (commit `2098ce3`), da worktree `/root/worktrees/gaucho-gemini-voz` (**preservar**): Gemini TTS com a voz "Charon da fronteira" como padrão (remix do Charon guardado no projeto Google, ID em `GEMINI_TTS_VOICES`; sotaque na voz, direção curta), "Charon normal" como opção e dois jeitos de ler (Fronteira Técnica e Causo de roda de mate) em Configurações → Voz. A mesma worktree publicou às 02h04 a build `wJtZUa50ElzO2uHHUjbfW` (commit `4ba82c8`): salvar a leitura Gemini em MP3 por `/api/tts/gemini/mp3`. Backups em `/root/.cache/gaucho-deploy/20261128T051834Z/next-before` e `/root/.cache/gaucho-deploy/20261128T050413Z/next-before`.
 
