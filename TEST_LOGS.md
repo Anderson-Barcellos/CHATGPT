@@ -843,3 +843,34 @@ Prova real paga (adapter do app, chave do serviço, sem imprimir): `synthesizeGe
 Não coberto: o sotaque em si é juízo de ouvido (Anders aprovou a B pelo causo; o trecho científico foi enviado sem avaliação prévia); deriva de voz entre partes em leitura longa não foi medida; arquivo SoundCase completo com a voz nova pela interface.
 
 Publicação da voz às 02h18 BRT: commit `2098ce3`, deploy 0, build `PGChF5j-6SEcndi54jApD` (antes `wJtZUa50ElzO2uHHUjbfW`); saúde local 200, pública 200, `POST /api/tts/gemini` anônimo 401, chunk público com "Charon da fronteira". Log em `/root/.cache/gaucho-gemini-voz/deploy-voz.log`.
+
+## 2026-11-28 15h30 BRT — Leitura contínua com o Gemini Live no mini-player (Claude)
+
+Worktree `/root/worktrees/gaucho-gemini-live-leitura` (branch `feat/gemini-live-leitura`, sobre `4ad0d03`, sem commit). Anders pediu o Live como opção de leitura contínua ao lado do Gemini TTS dedicado. Terceiro motor do mini-player, "Gemini Live · Charon": o servidor segura a sessão `gemini-3.8-live`, converte o PCM em MP3 de 128 kbps e o navegador toca o fluxo pelo elemento de áudio nativo. Rotas novas em `/api/tts/gemini/live`.
+
+Medições com o Google real que moldaram o desenho (scripts e saídas em `/root/.cache/gaucho-gemini-live-sonda` e `/root/.cache/gaucho-gemini-live/logs`):
+
+- Primeiro som do Live em 0,6 a 0,8 s; texto científico lido ao pé da letra, com números por extenso.
+- A voz remixada B (`voice_a6u4o3bndd47`) é recusada por `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.1-flash-live-preview` e `gemini-2.5-flash-native-audio-latest`: "Replicated voice is not supported for this model".
+- O áudio chega cerca de cinco vezes mais rápido do que dura (20 s de fala em 4 s). `generationComplete` chega junto com o fim do áudio; `turnComplete` só depois do tempo que a fala levaria tocando. Mandar o trecho seguinte no `generationComplete` não perde áudio.
+- Chrome só começa a tocar um MP3 em fluxo depois de uns 27 KB: 4,3 s a 64 kbps, 1,7 s a 128 kbps, 1,4 s a 160 kbps. Preenchimento ID3 no começo não ajuda. Pausa, retomada e volta funcionam no fluxo.
+- No modo celular o Chrome baixa só uns 3 s à frente da escuta; avançar além disso exige pedir o áudio a partir do ponto (`?from=`).
+- Com cinco parágrafos num turno só, o Live leu o primeiro e encerrou o turno em 1 de 6 leituras (24 s de áudio para 1.418 caracteres). Com um parágrafo por turno, 16 de 16 leituras saíram inteiras (seis turnos, 138 a 172 s para 1.684 caracteres), sem nenhuma retomada necessária.
+- A transcrição do Google acompanha a fala, mas numa leitura veio o raciocínio do modelo em inglês no lugar dela, com o áudio de duração normal. Noutra, "1.284" apareceu como "um milhão duzentos e oitenta e quatro" e "varfarina" como "warfarina"; não dá para saber pela transcrição se a fala saiu assim.
+
+Unitários. Primeira execução de cada arquivo novo:
+
+- `lib/server/geminiLiveReading.test.ts`: RED (módulo inexistente) → GREEN com 11 testes. Os testes de `generationComplete`, respiro entre trechos, `?from=`, fatiamento por parágrafo, `spokenExtent`, retomada e conferência por duração foram escritos junto com cada ajuste, depois de a falha aparecer nas provas reais; a conferência de fidelidade foi refeita três vezes (subsequência por trecho → alinhamento guloso, que descarrilou com "warfarina" → precisão da fala → cobertura com retomada e duração). Estado final: 20 testes.
+- `app/api/tts/gemini/live/route.test.ts`: escrito junto com as rotas, GREEN na primeira execução (7 testes; depois 8 com `?from=`).
+- `hooks/useGeminiLiveSpeech.test.tsx`: RED (módulo inexistente) → GREEN com 12 testes; 13 depois do avanço por `?from=`.
+- `components/chat/MiniAudioPlayer.live.test.tsx`: RED, 7 falhas e 1 aprovado ("some junto com o Gemini TTS onde ele não é oferecido" já passava) → GREEN com 8.
+
+Falhas no caminho: `tsc` acusou `@/public/images/anders-avatar.png` até rodar `npx next typegen`; lint acusou `watch` usado antes de declarado no hook (resolvido com ref, como o hook do TTS); o servidor desistia por silêncio esperando `turnComplete` (47 s de áudio recebidos em 9 s).
+
+Gates finais: Vitest 1.433/1.433 em 250 arquivos (`VITEST_MAX_WORKERS=2`) · typegen 0 · tsc 0 · lint 0 erros (mesmo aviso pré-existente de `_content`) · build 0, `MnRv8EHt7_NmpIeynxWDG`.
+
+Chrome (xvfb, servidores isolados, sobre a build final): gemini-tts-settings 0 (2 cenários, agora esperando os três botões de motor) · chat-column 0 · discover-panel 0 · discover-controls 0 · discover-delete 0 · runtime-ownership 0 · message-longpress 0 (12 cenários, servidor temporário na 3158 derrubado) · gemini-live 0 (2 cenários: 1440 px, primeiro som 2,5 s depois do toque e 146 s de fala prontos em 31 s, MP3 de 2.342.784 bytes; 390 px, primeiro som 1,9 s e 156 s de fala prontos em 32 s, MP3 de 2.495.232 bytes). Sem `data/` residual.
+
+Sonda nova `scripts/qa-gemini-live.mjs`, de ponta a ponta com o Google real (a chave do serviço, uso liberado por Anders): rotas anônimas 401, escolher o motor não inicia leitura, tocar, avançar duas vezes e voltar com a escuta ainda no começo, pausar, retomar, parar sem descartar, esperar a geração, salvar `leitura-gemini-live.mp3`, tocar de novo e avançar quatro vezes, fechar e conferir o descarte no servidor (404). Execuções anteriores à final: 1ª parou no avanço do cenário de celular (o Chrome só tinha baixado 3 s; nasceu o `?from=`); duas pararam no aviso de desvio, uma por leitura de fato encurtada e outra não esclarecida na hora.
+
+Não coberto: Safari do iPhone e tela bloqueada em aparelho (o caminho é o mesmo elemento de áudio do Gemini TTS, mas a fonte agora é um fluxo HTTP, não um blob); a passagem do fluxo pelo Apache público; leitura longa de verdade (20.000 caracteres, com troca de conexão aos 6 minutos, só tem unitário); custo por minuto do Live; restart do serviço no meio de uma leitura (o estado mora na memória). O agente não ouve áudio: sotaque, emendas entre parágrafos e o respiro de 0,28 s dependem do ouvido de Anders. Sem publicação nem commit.

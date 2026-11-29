@@ -2261,3 +2261,12 @@ Gates e lacunas no TEST_LOGS.md; estado da frente no BACKLOG.
 Gates, prova real e lacunas no TEST_LOGS.md; estado e decisões no BACKLOG.
 
 Publicações de 28/11 com autorização de Anders, ambas por `bash scripts/deploy.sh --from /root/worktrees/gaucho-gemini-voz`: 02h04 BRT, MP3 (commit `4ba82c8`, build `wJtZUa50ElzO2uHHUjbfW`); 02h18 BRT, voz da fronteira (commit `2098ce3`, build `PGChF5j-6SEcndi54jApD`). Só `chatgpt.service` reiniciado nas duas.
+
+
+### 2026-11-28 15:30 - Leitura contínua com o Gemini Live
+
+**Contexto.** Anders quis as duas opções lado a lado: o Gemini TTS dedicado, em partes, e o Live em leitura contínua. A candidata Live de 27/11 tinha sido trocada pelo TTS dedicado sem registro do motivo; esta é uma implementação nova.
+
+**Detalhes.** O Live não é leitor, é modelo de conversa, e três medições com o Google real mudaram o desenho no caminho. Primeiro, o áudio chega cinco vezes mais rápido do que dura e o `turnComplete` espera o tempo da fala: o servidor passou a seguir no `generationComplete`, o que deixa a leitura adiantada e o arquivo pronto cedo. Segundo, com vários parágrafos num turno o Live às vezes lê só o primeiro: cada parágrafo virou um turno e a transcrição da fala decide se o turno saiu inteiro, com retomada do ponto em que parou. Terceiro, a transcrição nem sempre presta (veio o raciocínio do modelo no lugar da fala): ela só vale quando bate com o texto, e sem isso a duração do áudio decide. No navegador, o fluxo MP3 toca pelo elemento de áudio nativo; o avanço fora do que o navegador baixou recarrega o áudio com `?from=`, porque o Chrome em modo celular baixa só uns 3 s à frente. As vozes remixadas não funcionam em nenhum modelo Live.
+
+Gates, medições e lacunas no TEST_LOGS.md; decisões no BACKLOG. Sem commit nem publicação.

@@ -89,11 +89,11 @@ export const GEMINI_TTS_PART_CONCURRENCY = 2;
 const MIN_SENTENCE_PART = 40;
 
 /** Fatia texto já saneado em partes, preferindo parágrafo, depois fim de frase. */
-export function splitGeminiSpeechText(text: string): string[] {
+export function splitGeminiSpeechText(text: string, limits: readonly number[] = GEMINI_TTS_PART_LIMITS): string[] {
   const parts: string[] = [];
   let rest = text.trim();
   while (rest) {
-    const limit = GEMINI_TTS_PART_LIMITS[Math.min(parts.length, GEMINI_TTS_PART_LIMITS.length - 1)];
+    const limit = limits[Math.min(parts.length, limits.length - 1)];
     if (rest.length <= limit) {
       parts.push(rest);
       break;

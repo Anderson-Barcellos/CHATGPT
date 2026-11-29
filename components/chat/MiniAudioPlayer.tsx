@@ -12,10 +12,11 @@ import {
   X,
 } from "lucide-react";
 import { useAssistantTts } from "@/hooks/useAssistantTts";
+import { useGeminiLiveSpeech } from "@/hooks/useGeminiLiveSpeech";
 import { useGeminiTtsSpeech } from "@/hooks/useGeminiTtsSpeech";
 import { cn } from "@/lib/utils";
 
-export type AudioEngine = "standard" | "gemini-tts";
+export type AudioEngine = "standard" | "gemini-tts" | "gemini-live";
 
 interface MiniAudioPlayerProps {
   content: string;
@@ -64,12 +65,17 @@ export function MiniAudioPlayer({
 }: MiniAudioPlayerProps) {
   const [engine, setEngine] = useState<AudioEngine>("standard");
   const tts = useAssistantTts(content, messageId);
-  const gemini = useGeminiTtsSpeech();
+  const geminiTts = useGeminiTtsSpeech();
+  const geminiLive = useGeminiLiveSpeech();
+  const isLive = engine === "gemini-live";
+  // Os dois motores Gemini dividem os mesmos controles; muda quem gera a fala.
+  const gemini = isLive ? geminiLive : geminiTts;
 
   const stopAll = useCallback(() => {
     tts.stop();
-    gemini.stop();
-  }, [gemini, tts]);
+    geminiTts.stop();
+    geminiLive.stop();
+  }, [geminiLive, geminiTts, tts]);
 
   const selectEngine = useCallback(
     (nextEngine: AudioEngine) => {
@@ -82,16 +88,18 @@ export function MiniAudioPlayer({
 
   const toggleSelectedEngine = useCallback(() => {
     if (engine === "standard" || !allowGeminiTts) {
-      gemini.stop();
+      geminiTts.stop();
+      geminiLive.stop();
       tts.togglePlay();
       return;
     }
 
     tts.stop();
+    (isLive ? geminiTts : geminiLive).stop();
     if (gemini.status === "connecting") gemini.stop();
     else if (gemini.isActive || gemini.canResume) gemini.toggle();
     else void gemini.start({ text: content });
-  }, [allowGeminiTts, content, engine, gemini, tts]);
+  }, [allowGeminiTts, content, engine, gemini, geminiLive, geminiTts, isLive, tts]);
 
   const close = useCallback(() => {
     stopAll();
@@ -104,13 +112,23 @@ export function MiniAudioPlayer({
     : gemini.status === "connecting";
   const isPlaying = isStandard ? tts.isPlaying : gemini.status === "speaking";
   const playLabel = !isStandard && isLoading ? "Cancelar geração" : isPlaying ? "Pausar" : "Tocar";
-  const geminiPart = gemini.totalClips > 1 ? ` · parte ${gemini.clipIndex + 1}/${gemini.totalClips}` : "";
+  const geminiPart = geminiTts.totalClips > 1 ? ` · parte ${geminiTts.clipIndex + 1}/${geminiTts.totalClips}` : "";
   // A geração segue com a escuta pausada ou parada; enquanto faltar parte, o status diz quantas já chegaram.
-  const geminiGenerating = gemini.status !== "connecting" && gemini.generatedClips > 0
-    && gemini.generatedClips < gemini.totalClips && !gemini.generationError
-    ? ` · gerando ${gemini.generatedClips}/${gemini.totalClips}` : "";
+  const geminiGenerating = geminiTts.status !== "connecting" && geminiTts.generatedClips > 0
+    && geminiTts.generatedClips < geminiTts.totalClips && !geminiTts.generationError
+    ? ` · gerando ${geminiTts.generatedClips}/${geminiTts.totalClips}` : "";
   const geminiFailure = gemini.error ?? (gemini.generationError ? `Geração interrompida · ${gemini.generationError}` : null);
-  const geminiStatus = geminiFailure ?? `${{
+  // O Live é um modelo de conversa: quando a transcrição da fala foge do texto, o player avisa.
+  const liveDrift = geminiLive.drift ? " · a fala pode ter saído diferente do texto" : "";
+  const geminiStatus = geminiFailure ?? (isLive ? `${{
+    idle: "Pronto para ler ao vivo",
+    connecting: "Abrindo o Gemini Live…",
+    ready: "Áudio pronto · toque para ouvir",
+    speaking: "Charon está lendo ao vivo",
+    paused: "Leitura pausada",
+    completed: "Leitura concluída",
+    error: "Falha na leitura",
+  }[geminiLive.status]}${geminiLive.generating && geminiLive.status !== "connecting" ? " · gerando" : ""}${liveDrift}` : `${{
     idle: "Pronto para ler",
     connecting: `Gerando áudio…${geminiPart}`,
     ready: "Áudio pronto · toque para ouvir",
@@ -118,7 +136,7 @@ export function MiniAudioPlayer({
     paused: `Leitura pausada${geminiPart}`,
     completed: "Leitura concluída",
     error: "Falha na leitura",
-  }[gemini.status]}${geminiGenerating}`;
+  }[geminiTts.status]}${geminiGenerating}`);
   const geminiShare = (seconds: number) => (gemini.duration > 0 ? Math.min((seconds / gemini.duration) * 100, 100) : 0);
   const geminiHasAudio = gemini.bufferedTime > 0;
 
@@ -164,6 +182,20 @@ export function MiniAudioPlayer({
               )}
             >
               Gemini TTS · Charon
+            </button>
+            <button
+              type="button"
+              aria-label="Escolher Gemini Live com voz Charon"
+              aria-pressed={isLive}
+              onClick={() => selectEngine("gemini-live")}
+              className={cn(
+                "h-6 whitespace-nowrap rounded-md px-1.5 transition-colors",
+                isLive
+                  ? "bg-background font-medium text-foreground shadow-sm"
+                  : "text-muted-foreground hover:text-foreground"
+              )}
+            >
+              Gemini Live · Charon
             </button>
           </div>
         ) : (
@@ -270,7 +302,7 @@ export function MiniAudioPlayer({
               <Square className="size-3.5" />
             </PlayerButton>
             <PlayerButton
-              title={gemini.isSaving ? "Convertendo para MP3…" : gemini.canDownload ? "Baixar áudio Gemini MP3" : "Baixar MP3 após a geração completa"}
+              title={gemini.isSaving ? "Convertendo para MP3…" : gemini.canDownload ? (isLive ? "Baixar áudio Gemini Live MP3" : "Baixar áudio Gemini MP3") : "Baixar MP3 após a geração completa"}
               onClick={() => void gemini.downloadAudio()}
               disabled={!gemini.canDownload || gemini.isSaving}
             >

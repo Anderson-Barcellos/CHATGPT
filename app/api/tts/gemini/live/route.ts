@@ -1,0 +1,37 @@
+import type { NextRequest } from "next/server";
+import { GeminiLiveError, startGeminiLiveReading } from "@/lib/server/geminiLiveReading";
+import { readJsonWithLimit } from "@/lib/server/readJsonWithLimit";
+import { requireAppAuth } from "@/lib/server/routeAuth";
+import { GEMINI_TTS_TEXT_LIMIT, normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
+import { sanitizeSpeechText } from "@/lib/tts/speechText";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+const headers = { "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" };
+
+function error(message: string, status: number) {
+  return Response.json({ error: message }, { status, headers });
+}
+
+/**
+ * Abre uma leitura contínua com o Gemini Live. A resposta traz só o identificador:
+ * o áudio sai por `GET /api/tts/gemini/live/[id]` enquanto a fala é gerada.
+ */
+export async function POST(request: NextRequest) {
+  const unauthorized = await requireAppAuth(request);
+  if (unauthorized) return unauthorized;
+  const body = await readJsonWithLimit<{ text?: unknown }>(request, { limitBytes: 128 * 1024 });
+  if (!body.ok) return error("Texto inválido para leitura.", body.status);
+  const text = typeof body.value?.text === "string" ? sanitizeSpeechText(body.value.text, { preserveParagraphs: true }) : "";
+  if (!text) return error("Informe um texto para gerar o áudio.", 400);
+  if (text.length > GEMINI_TTS_TEXT_LIMIT) return error("O Gemini Live aceita até 20.000 caracteres por leitura.", 400);
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return error("Gemini Live indisponível.", 503);
+
+  try {
+    return Response.json(startGeminiLiveReading(text, apiKey, normalizeGeminiTtsSettings(body.value)), { headers });
+  } catch (cause) {
+    if (cause instanceof GeminiLiveError) return error(cause.message, cause.status);
+    return error("Falha ao abrir a leitura com o Gemini Live.", 502);
+  }
+}

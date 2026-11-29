@@ -159,7 +159,7 @@ try {
     const bubble = page.locator('.gc-assistant-bubble').first();
     if (touch) await bubble.click(); else await bubble.hover();
     await page.getByRole('button', { name: 'Abrir player de áudio' }).first().click();
-    for (const name of ['Escolher Grok TTS com voz Orion', 'Escolher Gemini TTS com voz Charon']) await page.getByRole('button', { name }).waitFor();
+    for (const name of ['Escolher Grok TTS com voz Orion', 'Escolher Gemini TTS com voz Charon', 'Escolher Gemini Live com voz Charon']) await page.getByRole('button', { name }).waitFor();
     assert.equal(await page.getByRole('button', { name: 'Escolher Grok Realtime' }).count(), 0);
     assert.equal(await page.getByRole('button', { name: 'Escolher OpenAI Live 1.1' }).count(), 0);
     await page.getByRole('button', { name: 'Escolher Gemini TTS com voz Charon' }).click();
