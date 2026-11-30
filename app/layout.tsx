@@ -3,9 +3,9 @@ import { ThemeProvider } from "@/components/providers/theme-provider";
 import { QueryProvider } from "@/components/providers/query-provider";
 import { ThemeColorMeta } from "@/components/ui/theme-color-meta";
 import { Toaster } from "sonner";
+import { apiUrl } from "@/lib/utils";
+import appIcon from "@/public/icons/icon-192.png";
 import "./globals.css";
-
-const METADATA_BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -28,8 +28,11 @@ export const metadata: Metadata = {
     title: "GPT",
   },
   icons: {
-    icon: `${METADATA_BASE_PATH}/icons/icon-192.png`,
-    apple: `${METADATA_BASE_PATH}/icons/icon-192.png`,
+    icon: [
+      { url: apiUrl("/favicon.ico"), sizes: "32x32", type: "image/x-icon" },
+      { url: apiUrl("/icon.svg"), sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: appIcon.src, sizes: "192x192", type: "image/png" },
   },
   other: {
     "mobile-web-app-capable": "yes",

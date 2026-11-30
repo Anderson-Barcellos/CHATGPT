@@ -183,11 +183,7 @@ function WelcomeScreen({
                   Workspace clínico
                 </div>
 
-                <div className="mt-5 hidden md:inline-flex">
-                  <div className="gc-refined-accent-surface rounded-[1.6rem] border p-4 shadow-[0_16px_34px_rgba(15,118,110,0.10)]">
-                    <GPTLogo size={72} className="animate-float" />
-                  </div>
-                </div>
+                <GPTLogo size={96} className="mt-5 animate-float" />
 
                 <h2 className="gc-welcome-heading mt-3 font-semibold leading-none tracking-[-0.04em] text-foreground md:mt-6">
                   Olá, Anders.

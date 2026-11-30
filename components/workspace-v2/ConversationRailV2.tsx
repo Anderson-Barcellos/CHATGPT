@@ -400,9 +400,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
   if (compact) {
     return (
       <div className="flex h-full flex-col items-center gap-1 py-2.5">
-        <div className="flex size-8 items-center justify-center rounded-lg border border-primary/20 bg-primary/10">
-          <GPTLogo size={18} />
-        </div>
+        <GPTLogo size={32} className="shrink-0" />
         <div className="h-px w-5 bg-[var(--gc-border-soft)]" />
         <Link
           href="/soundcase"
@@ -469,9 +467,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
     <div className="gc-conversation-rail flex h-full min-h-0 flex-col overflow-hidden">
       <div className="gc-rail-header gc-clinical-section-header shrink-0 border-b border-[color:var(--gc-border-soft)] px-[var(--gc-mobile-context-header-x)] py-[var(--gc-mobile-context-header-y)]">
         <div className="mb-3 flex items-center gap-2">
-          <div className="flex size-10 items-center justify-center rounded-xl border border-primary/18 bg-primary/10 shadow-[0_10px_22px_rgba(15,118,110,0.10)]">
-            <GPTLogo size={25} />
-          </div>
+          <GPTLogo size={34} className="shrink-0" />
           <div className="min-w-0 flex-1">
             <h2 className="truncate text-sm font-semibold">Gaucho Chat</h2>
             <p className="text-nano uppercase tracking-eyebrow text-muted-foreground">

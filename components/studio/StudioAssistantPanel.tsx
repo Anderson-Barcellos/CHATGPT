@@ -304,8 +304,8 @@ export function StudioAssistantPanel({
               message.role === "user" && styles.assistantMessageUser
             )}
           >
-            <div className={styles.messageAvatar}>
-              {message.role === "user" ? (
+            {message.role === "user" ? (
+              <div className={styles.messageAvatar}>
                 <Image
                   src={andersAvatar}
                   alt="Anders"
@@ -313,10 +313,10 @@ export function StudioAssistantPanel({
                   height={28}
                   className={styles.avatarImage}
                 />
-              ) : (
-                <GPTLogo size={24} />
-              )}
-            </div>
+              </div>
+            ) : (
+              <GPTLogo size={29} />
+            )}
             <div className={styles.messageBody}>
               <div className={styles.messageMeta}>
                 <strong>{message.role === "user" ? "Você" : "Assistente"}</strong>

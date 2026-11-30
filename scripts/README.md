@@ -70,7 +70,7 @@ Uso:
 
 ### `generate-icons.mjs`
 
-Script de apoio para gerar/atualizar ícones do app a partir dos assets de origem quando necessário.
+Execute `node scripts/generate-icons.mjs` após editar `app/icon.svg`, a cuia usada no layout e na splash. O script gera o favicon ICO e os PNGs transparentes usados pelo manifesto e pelo Apple Touch Icon.
 
 ### `smoke-studio-autocomplete.mjs`
 

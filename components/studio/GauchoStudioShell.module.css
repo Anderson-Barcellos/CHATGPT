@@ -84,17 +84,6 @@
   padding: 0 1rem;
 }
 
-.brandMark {
-  display: flex;
-  width: 2.15rem;
-  height: 2.15rem;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid var(--studio-border-strong);
-  border-radius: 0.72rem;
-  background: var(--studio-accent-soft);
-}
-
 .brandTitle {
   overflow: hidden;
   font-size: 0.93rem;

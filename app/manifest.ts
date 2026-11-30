@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import icon192 from "@/public/icons/icon-192.png";
+import icon512 from "@/public/icons/icon-512.png";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH || "";
 
@@ -17,16 +19,16 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["productivity", "utilities"],
     icons: [
       {
-        src: `${BASE}/icons/icon-192.png`,
+        src: icon192.src,
         sizes: "192x192",
         type: "image/png",
         purpose: "any",
       },
       {
-        src: `${BASE}/icons/icon-512.png`,
+        src: icon512.src,
         sizes: "512x512",
         type: "image/png",
-        purpose: "maskable",
+        purpose: "any",
       },
     ],
   };

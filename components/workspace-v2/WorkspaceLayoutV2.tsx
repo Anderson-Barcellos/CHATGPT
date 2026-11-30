@@ -343,9 +343,7 @@ export function WorkspaceFrameV2({
                 </IconButton>
 
                 <div className="flex items-center gap-[0.6875rem] md:hidden">
-                  <div className="flex size-[var(--gc-mobile-brand-size)] items-center justify-center rounded-[0.6875rem] border border-primary/20 bg-primary/10 shadow-[0_7px_17px_rgba(0,70,113,0.16)]">
-                    <GPTLogo size={18} />
-                  </div>
+                  <GPTLogo size={36} className="size-[var(--gc-mobile-brand-size)] shrink-0" />
                   <h1 className="gc-header-title text-h3 font-semibold leading-tight tracking-[-0.03em] text-foreground">
                     Gaucho Chat
                   </h1>
@@ -370,9 +368,7 @@ export function WorkspaceFrameV2({
                       <PanelLeftClose className="size-4" />
                     )}
                   </IconButton>
-                  <div className="flex size-9 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/12 shadow-[0_8px_22px_rgba(0,70,113,0.16)]">
-                    <GPTLogo size={22} />
-                  </div>
+                  <GPTLogo size={36} className="shrink-0" />
                   <div className="min-w-0 flex-1 leading-tight">
                     <div className="flex min-w-0 items-center gap-1.5">
                       <h1 title={activeConversationTitle} className="gc-header-title min-w-0 truncate text-h3 font-semibold leading-tight tracking-[-0.02em] text-foreground">

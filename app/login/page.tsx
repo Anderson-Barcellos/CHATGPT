@@ -101,13 +101,7 @@ export default function LoginPage() {
                 </p>
               </div>
 
-              <div className="self-start">
-                <div className="gc-refined-accent-surface rounded-[1.55rem] border p-3 shadow-[0_18px_36px_rgba(15,118,110,0.14)] sm:rounded-[1.75rem] sm:p-4">
-                  <div className="gc-refined-soft-surface flex h-[4.75rem] w-[4.75rem] items-center justify-center rounded-[1.25rem] border sm:h-[5.5rem] sm:w-[5.5rem] sm:rounded-[1.45rem]">
-                    <GPTLogo size={46} />
-                  </div>
-                </div>
-              </div>
+              <GPTLogo size={104} className="size-20 shrink-0 self-start sm:size-[6.5rem]" />
             </div>
 
             <div className="mb-6 rounded-[1.6rem] border border-primary/12 bg-white/45 px-4 py-3 text-sm text-muted-foreground backdrop-blur-sm dark:bg-white/[0.03]">

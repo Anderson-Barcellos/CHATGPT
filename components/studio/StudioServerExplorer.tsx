@@ -103,9 +103,7 @@ export function StudioServerExplorer({
   return (
     <aside className={styles.sidebar} aria-label="Navegação e arquivos do Studio">
       <div className={styles.brandRow}>
-        <div className={styles.brandMark}>
-          <GPTLogo size={25} />
-        </div>
+        <GPTLogo size={34} className="shrink-0" />
         <span className={styles.brandTitle}>Gaucho Studio</span>
         {onClose ? (
           <button
