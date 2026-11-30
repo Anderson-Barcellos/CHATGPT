@@ -59,7 +59,7 @@ No chat, Descobrir integra `ContextPanelV2`: abas Pulse, Descobrir, Notas e Roti
 
 O estado próprio em `data/discover.json` guarda assuntos, até 60 matérias recentes e status do job. As capas PNG ficam em `data/discover-images/`, fora de `public/`, e exigem autenticação para leitura. `lib/discover/curator.ts` usa `gpt-6.1-sol` com reasoning `medium`, verbosity `high`, web search e JSON estruturado; exige narrativa de 6–9 parágrafos e ao menos 600 palavras, aceita apenas URLs presentes nas citações ou fontes consultadas, inclui links inline, rejeita datas fora da janela de 14 dias e gera uma capa conceitual por matéria quando possível. `lib/discover/store.ts` serializa claim e gravação com lock por arquivo para evitar duas rodadas simultâneas. A reescrita controlada gera o lote inteiro, preserva identidade/capas/fontes originais e grava backup 0600 em `data/discover-backups/` antes da troca. Atualização manual devolve 202 e é acompanhada por polling; o agendador diário usa endpoint Bearer separado. Falha de geração mantém o histórico anterior.
 
-O feed oferece controle persistente `schedule.enabled`, com verificação de intervalo de dois dias antes do claim automático sob lock. A UI mostra previsão, não estado de systemd. O TTS reutiliza o mini-player em modo somente Orion e só gera mediante reprodução.
+O feed oferece controle persistente `schedule.enabled`, com verificação de intervalo de dois dias antes do claim automático sob lock. A UI mostra previsão, não estado de systemd. O mini-player abre em Grok TTS · Orion, oferece os dois motores Gemini e só gera quando o usuário toca.
 
 ## Gaucho Studio
 
@@ -285,7 +285,7 @@ A aba Rotinas substitui a superfície visível de Agenda. Ela cria rotinas recor
 - Cada rotina Pulse escolhe GPT-6.1 Sol (padrão), Astra, Luna ou GPT-5.6 Sol, sempre pela OpenAI, com `web_search_preview` e geração de imagem. Modelo/effort efetivos ficam gravados no run; rotinas salvas com 6 Sol/Terra rodam no 6.1 Sol e com Grok/mini no Luna. O orçamento padrão é `PULSE_MAX_OUTPUT_TOKENS=25000`, com clamp do runner entre 8k e 32k.
 - O prompt de execução do Pulse usa um contexto enxuto proprio: instruções da rotina, preferencias uteis de `persona.json`, ate 5 memorias ativas compactadas e 3 trechos relevantes do histórico via `searchMemoryContext`. Ele evita injetar o prompt global completo do chat para reduzir latencia e tokens.
 - Se a resposta principal não trouxer `image_generation`, o runner tenta uma segunda chamada curta para gerar a imagem conceitual de abertura do card.
-- Resultados de Pulse e balões do chat reutilizam `MiniAudioPlayer`, que abre com `useAssistantTts` e `/api/tts/xai` (Orion, MP3) selecionados, mas não inicia áudio automaticamente.
+- Pulse abre `MiniAudioPlayer` com Grok TTS · Orion selecionado (`useAssistantTts`, `/api/tts/xai`, MP3). Os balões do chat oferecem Gemini TTS · Charon como padrão e Gemini Live · Charon como opção. A geração começa ao tocar.
 - O mini-player também é usado no Descobrir e oferece Gemini TTS com Charon (`/api/tts/gemini`). Trocar de motor interrompe a reprodução anterior. No Gemini, parar (■) interrompe só a escuta: as partes seguem sendo geradas e a leitura completa fica disponível para salvar em MP3 (o navegador envia o WAV que já tem a `/api/tts/gemini/mp3`, que só converte); fechar o player ou trocar de motor descarta a geração. Voltar e avançar 15 s andam dentro do trecho já gerado.
 
 ## Agenda Google e Notas Locais Legadas

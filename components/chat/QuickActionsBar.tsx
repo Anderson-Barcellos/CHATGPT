@@ -190,6 +190,7 @@ export function QuickActionsBar({
         <MiniAudioPlayer
           content={content}
           messageId={messageId}
+          geminiOnly
           onClose={() => setAudioPlayerOpen(false)}
         />
       )}

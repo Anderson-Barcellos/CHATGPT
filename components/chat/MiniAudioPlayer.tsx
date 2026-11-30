@@ -23,6 +23,7 @@ interface MiniAudioPlayerProps {
   messageId: string;
   onClose: () => void;
   allowGeminiTts?: boolean;
+  geminiOnly?: boolean;
   className?: string;
 }
 
@@ -61,9 +62,12 @@ export function MiniAudioPlayer({
   messageId,
   onClose,
   allowGeminiTts = true,
+  geminiOnly = false,
   className,
 }: MiniAudioPlayerProps) {
-  const [engine, setEngine] = useState<AudioEngine>("standard");
+  const [selectedEngine, setEngine] = useState<AudioEngine>(geminiOnly ? "gemini-tts" : "standard");
+  const showGemini = allowGeminiTts || geminiOnly;
+  const engine = showGemini ? selectedEngine : "standard";
   const tts = useAssistantTts(content, messageId);
   const geminiTts = useGeminiTtsSpeech();
   const geminiLive = useGeminiLiveSpeech();
@@ -87,7 +91,7 @@ export function MiniAudioPlayer({
   );
 
   const toggleSelectedEngine = useCallback(() => {
-    if (engine === "standard" || !allowGeminiTts) {
+    if (engine === "standard") {
       geminiTts.stop();
       geminiLive.stop();
       tts.togglePlay();
@@ -99,7 +103,7 @@ export function MiniAudioPlayer({
     if (gemini.status === "connecting") gemini.stop();
     else if (gemini.isActive || gemini.canResume) gemini.toggle();
     else void gemini.start({ text: content });
-  }, [allowGeminiTts, content, engine, gemini, geminiLive, geminiTts, isLive, tts]);
+  }, [content, engine, gemini, geminiLive, geminiTts, isLive, tts]);
 
   const close = useCallback(() => {
     stopAll();
@@ -149,26 +153,28 @@ export function MiniAudioPlayer({
       data-audio-engine={engine}
     >
       <div className="mb-1.5 flex items-center justify-between gap-2 border-b border-[color:var(--gc-border-soft)] pb-1.5">
-        {allowGeminiTts ? (
+        {showGemini ? (
           <div
             role="group"
             aria-label="Motor de áudio"
             className="flex min-w-0 flex-wrap items-center rounded-lg bg-background/55 p-0.5 text-micro md:text-nano"
           >
-            <button
-              type="button"
-              aria-label="Escolher Grok TTS com voz Orion"
-              aria-pressed={isStandard}
-              onClick={() => selectEngine("standard")}
-              className={cn(
-                "h-6 whitespace-nowrap rounded-md px-1.5 transition-colors",
-                isStandard
-                  ? "bg-background font-medium text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground"
-              )}
-            >
-              Grok TTS · Orion
-            </button>
+            {!geminiOnly && (
+              <button
+                type="button"
+                aria-label="Escolher Grok TTS com voz Orion"
+                aria-pressed={isStandard}
+                onClick={() => selectEngine("standard")}
+                className={cn(
+                  "h-6 whitespace-nowrap rounded-md px-1.5 transition-colors",
+                  isStandard
+                    ? "bg-background font-medium text-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground"
+                )}
+              >
+                Grok TTS · Orion
+              </button>
+            )}
             <button
               type="button"
               aria-label="Escolher Gemini TTS com voz Charon"

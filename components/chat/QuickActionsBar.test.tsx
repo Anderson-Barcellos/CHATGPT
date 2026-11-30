@@ -1,5 +1,8 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { QuickActionsBar } from "@/components/chat/QuickActionsBar";
 
 const assistantTts = {
@@ -55,7 +58,9 @@ vi.mock("@/stores/uiStore", () => ({
 describe("QuickActionsBar audio entry point", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   });
+  afterEach(() => vi.unstubAllGlobals());
 
   it("shows one speaker entry point without a separate Realtime action", () => {
     const markup = renderToStaticMarkup(
@@ -75,5 +80,31 @@ describe("QuickActionsBar audio entry point", () => {
     expect(markup).toContain('aria-label="Copiar"');
     expect(markup).toContain('aria-label="Regenerar"');
     expect(markup).toContain('aria-label="Citar no composer"');
+  });
+
+  it("opens the message player with only the two Gemini engines", async () => {
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    try {
+      await act(async () => {
+        root.render(<QuickActionsBar content="Resposta pronta." messageId="assistant-1" />);
+      });
+      const open = container.querySelector<HTMLButtonElement>('[aria-label="Abrir player de áudio"]');
+      await act(async () => open?.click());
+
+      const engines = Array.from(
+        container.querySelectorAll<HTMLButtonElement>('[aria-label="Motor de áudio"] button')
+      );
+      expect(engines.map((button) => button.textContent)).toEqual([
+        "Gemini TTS · Charon",
+        "Gemini Live · Charon",
+      ]);
+      expect(engines[0].getAttribute("aria-pressed")).toBe("true");
+      await act(async () => engines[1].click());
+      expect(engines.map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+      expect(assistantTts.togglePlay).not.toHaveBeenCalled();
+    } finally {
+      await act(async () => root.unmount());
+    }
   });
 });

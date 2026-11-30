@@ -155,15 +155,15 @@ try {
     assert.deepEqual(JSON.parse(stored), { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta' });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
-    // Player das mensagens: duas caixinhas; Gemini só inicia ao tocar e manda a cadência escolhida.
+    // Os balões abrem com Gemini TTS selecionado; a leitura começa ao tocar.
     const bubble = page.locator('.gc-assistant-bubble').first();
     if (touch) await bubble.click(); else await bubble.hover();
-    await page.getByRole('button', { name: 'Abrir player de áudio' }).first().click();
-    for (const name of ['Escolher Grok TTS com voz Orion', 'Escolher Gemini TTS com voz Charon', 'Escolher Gemini Live com voz Charon']) await page.getByRole('button', { name }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Escolher Grok Realtime' }).count(), 0);
-    assert.equal(await page.getByRole('button', { name: 'Escolher OpenAI Live 1.1' }).count(), 0);
-    await page.getByRole('button', { name: 'Escolher Gemini TTS com voz Charon' }).click();
-    assert.equal(await page.getByRole('button', { name: 'Escolher Gemini TTS com voz Charon' }).getAttribute('aria-pressed'), 'true');
+    const actions = page.locator('.gc-message-quick-actions').first();
+    await actions.getByRole('button', { name: 'Abrir player de áudio' }).click();
+    const engines = actions.getByRole('group', { name: 'Motor de áudio' }).getByRole('button');
+    await engines.first().waitFor();
+    assert.deepEqual(await engines.allTextContents(), ['Gemini TTS · Charon', 'Gemini Live · Charon']);
+    assert.equal(await engines.first().getAttribute('aria-pressed'), 'true');
     await page.waitForTimeout(400);
     assert.equal(speechBodies.length, 0, 'escolher o motor não pode iniciar leitura');
     await page.screenshot({ path: path.join(out, `player-${width}.png`) });
@@ -246,6 +246,7 @@ try {
     const run = page.locator('article[role="button"]').filter({ hasText: 'Rotina sintética' });
     await run.click();
     await run.getByRole('button', { name: 'Abrir player de áudio' }).click();
+    assert.equal(await run.getByRole('button', { name: 'Escolher Grok TTS com voz Orion' }).getAttribute('aria-pressed'), 'true');
     await run.getByRole('button', { name: 'Escolher Gemini TTS com voz Charon' }).click();
     await run.getByRole('button', { name: 'Tocar', exact: true }).click();
     await run.getByText('Charon está lendo').waitFor();
