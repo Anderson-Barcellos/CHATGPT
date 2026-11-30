@@ -1,5 +1,17 @@
 # BACKLOG
 
+## Balões do chat com Gemini TTS e Gemini Live — publicada em 30/11/2026
+
+Às 19h36 BRT, a build `yNOTuKmwJ6wI3o1AJR4pB` (commit `960c0e4`) publicou o seletor dos balões com Gemini TTS · Charon como padrão e Gemini Live · Charon como opção. Pulse e Descobrir continuam abrindo em Grok TTS · Orion. A cuia, já publicada no mesmo dia, entrou na `main` junto com o ajuste. O backup da cuia está em `/root/.cache/gaucho-deploy/20261130T223608Z/next-before`.
+
+Às 19h43 BRT, a build `kbINlhQAI8jTJY96UUfO2` (commit `6bddc3a`) corrigiu a limpeza da fonte inicial de áudio que podia desarmar o Live no desktop. Preservar a origem `/root/.codex/worktrees/gaucho-audio-prime-guard/CHATGPT` e o backup da build das 19h36 em `/root/.cache/gaucho-deploy/20261130T224319Z/next-before`. Evidências em `/root/.cache/gaucho-chat-gemini-player`.
+
+## Cuia como ícone do Gaúcho Chat — publicada em 30/11/2026
+
+Às 18h44 BRT, com aprovação de Anders, a build `7iidP93gIkck5EyGKp8CG` entrou em produção por `scripts/deploy.sh --from /root/worktrees/gaucho-cuia`. Preservar a worktree de origem. O código da cuia foi versionado no commit `312e6f0`. A build anterior `IkbICbQAgkmxJMIAt18yF` está em `/root/.cache/gaucho-deploy/20261130T214415Z/next-before`.
+
+O SVG da cuia aparece sem moldura no layout e na splash. A mesma arte gera o favicon ICO e os PNGs transparentes do manifesto e do Apple Touch Icon. O Chrome público confirmou login, autenticação, splash e conversas em 1440×900 e 390×844 com uma conversa sintética. Saúde local e pública 200, API de conversas anônima 401 e ícones públicos iguais à candidata. Evidências em `/root/.cache/gaucho-cuia/evidence`. O ícone da PWA instalada em aparelho físico segue por conferir.
+
 ## Gemini Live · leitura contínua no mini-player — publicada em 29/11/2026
 
 **Publicada em 29/11/2026 às 00h43 BRT** com autorização de Anders, que ouviu as amostras e aprovou: commit `f8da5f0`, `scripts/deploy.sh --from /root/worktrees/gaucho-gemini-live-leitura` (origem a **preservar**), build `IkbICbQAgkmxJMIAt18yF`, backup da `PGChF5j-6SEcndi54jApD` em `/root/.cache/gaucho-deploy/20261129T034334Z/next-before`. 1.433 testes, tsc, lint e build refeitos antes do commit; saúde local e pública 200, rotas anônimas 401, chunk público com "Gemini Live · Charon". Em aberto: primeira escuta real pelo Apache público e com tela bloqueada (depende de Anders no aparelho), custo por minuto do Live, número lido errado sem aviso, e leituras em andamento caem num restart do serviço.

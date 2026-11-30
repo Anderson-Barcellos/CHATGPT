@@ -2272,3 +2272,18 @@ Publicações de 28/11 com autorização de Anders, ambas por `bash scripts/depl
 Gates, medições e lacunas no TEST_LOGS.md; decisões no BACKLOG. Sem commit nem publicação.
 
 Publicação de 29/11 às 00h43 BRT com autorização de Anders, depois de ele ouvir as amostras: commit `f8da5f0` (fast-forward na `main`), `bash scripts/deploy.sh --from /root/worktrees/gaucho-gemini-live-leitura` saiu 0, build `IkbICbQAgkmxJMIAt18yF` (antes `PGChF5j-6SEcndi54jApD`). Saúde local e pública 200, `POST /api/tts/gemini/live` anônimo 401, chunk público com o terceiro botão. Só `chatgpt.service` reiniciado; agendadores e ponte de ditado ativos, `data/*.json` com o mesmo SHA-256 antes e depois. Rollback em `/root/.cache/gaucho-deploy/20261129T034334Z`.
+
+### 2026-11-30 18:44 BRT — Cuia como ícone do Gaúcho Chat
+
+Anders aprovou a publicação da cuia sem moldura. `bash scripts/deploy.sh --from /root/worktrees/gaucho-cuia` saiu 0 e instalou `7iidP93gIkck5EyGKp8CG`. A origem deve ser preservada. A build anterior `IkbICbQAgkmxJMIAt18yF` ficou em `/root/.cache/gaucho-deploy/20261130T214415Z/next-before`.
+
+Na build candidata, 1.433 testes passaram e os 49 testes focados foram refeitos após a declaração explícita do favicon. TypeScript, lint, build com 45/45 páginas e Chrome isolado passaram. No Apache público, saúde local e pública responderam 200, API de conversas anônima 401 e os bytes do SVG, ICO e PNGs coincidiram com a candidata. O Chrome público confirmou autenticação e o fluxo da splash às conversas em desktop e celular, com APIs de conteúdo sintéticas. Capturas e logs em `/root/.cache/gaucho-cuia/evidence`.
+
+Somente `chatgpt.service` foi reiniciado. Os hashes de `data/*.json` coincidiram antes e depois, os agendadores ficaram ativos e a ponte de ditado manteve o PID. O systemd sinalizou `NeedDaemonReload=yes` no restart. A operação usou a configuração carregada pelo systemd e o serviço passou nas verificações. A PWA instalada em aparelho físico segue por conferir.
+
+### 2026-11-30 19:43 BRT — Dois motores Gemini no player dos balões
+
+A cuia (`312e6f0`) e o seletor dos balões (`960c0e4`) entraram na `main` por fast-forward. Às 19h36 BRT, a build `yNOTuKmwJ6wI3o1AJR4pB` publicou a escolha entre Gemini TTS · Charon e Gemini Live · Charon. Nos smoke tests públicos iniciais, o TTS tocou em desktop e celular emulado e o Live tocou no celular. No desktop, a sessão concluiu a geração, mas a fonte do elemento de áudio ficou vazia durante o desbloqueio. A leitura retornou HTTP 206 com os bytes esperados pelo Apache e pelo loopback. Um teste reproduziu a limpeza indevida quando `currentSrc` ainda guarda a fonte inicial e `src` já aponta para a leitura.
+
+`6bddc3a` corrigiu esse caso. Às 19h43 BRT, `scripts/deploy.sh --from /root/.codex/worktrees/gaucho-audio-prime-guard/CHATGPT` instalou `kbINlhQAI8jTJY96UUfO2`. TypeScript, lint, 1.435 testes e build 45/45 passaram na origem isolada. Chrome isolado reproduziu e pausou fala real nos dois motores em 1440×900 e 390×844. Saúde local e pública 200. Só `chatgpt.service` reiniciou. Os hashes de `data/*.json` e o PID do ditado coincidiram, os agendadores ficaram ativos e os bytes públicos do SVG e do ICO conferiram. O systemd seguiu sinalizando `NeedDaemonReload=yes`, observado já antes da rodada. Preservar a origem e o backup de `yNOTuKmwJ6wI3o1AJR4pB` em `/root/.cache/gaucho-deploy/20261130T224319Z/next-before`.
+`verify-public.mjs` confirmou HTTP 401 para conversas anônimas, seletor com dois motores, reprodução e pausa reais nos dois modos, troca do TTS para o Live, fechamento e descarte da sessão Live em Chrome 1440×900 e 390×844 com toque emulado. A conversa de teste foi sintética e interceptada pelo navegador. Logs e capturas em `/root/.cache/gaucho-chat-gemini-player`.
