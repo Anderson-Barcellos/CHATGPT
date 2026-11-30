@@ -93,9 +93,8 @@ export function primeBrowserAudio(
   const restore = (unlocked: boolean) => {
     if (unlocked) unlockedRef.current = true;
 
-    const isStillPriming =
-      !audio.srcObject &&
-      (audio.src === AUDIO_PRIME_SRC || audio.currentSrc === AUDIO_PRIME_SRC);
+    // currentSrc can still point to the primer after the player assigns its real source.
+    const isStillPriming = !audio.srcObject && audio.src === AUDIO_PRIME_SRC;
 
     if (isStillPriming) audio.pause();
 
