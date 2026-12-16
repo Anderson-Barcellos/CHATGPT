@@ -69,6 +69,11 @@ export function useStreamingTextBuffer({
         targetRef.current.length - displayedRef.current.length;
 
       if (pending <= 0) {
+        // A limpeza das citações pode corrigir ou encurtar o texto já exibido.
+        if (targetRef.current !== displayedRef.current) {
+          displayedRef.current = targetRef.current;
+          setDisplayed(targetRef.current);
+        }
         if (!streamCompleteRef.current) return;
 
         setIsSettling(true);
@@ -101,7 +106,7 @@ export function useStreamingTextBuffer({
 
     if (timerRef.current !== null) return;
 
-    const hasPending = targetRef.current.length > displayedRef.current.length;
+    const hasPending = targetRef.current !== displayedRef.current;
     const needsSettling =
       streamCompleteRef.current &&
       Date.now() < cursorHoldUntilRef.current;

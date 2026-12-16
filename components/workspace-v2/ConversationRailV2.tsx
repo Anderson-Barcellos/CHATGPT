@@ -1,12 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useState } from "react";
+import { memo, useCallback, useMemo, useState, useSyncExternalStore } from "react";
 import {
   AudioLines,
   Clock,
   Code2,
-  FolderClosed,
   Menu,
   MoreVertical,
   Pin,
@@ -32,6 +31,7 @@ import { useConversations } from "@/hooks/useConversations";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useDebouncedSearch } from "@/lib/performance/debounce";
 import { useChatStore } from "@/stores/chatStore";
+import { forgetDraft } from "@/stores/composerDrafts";
 import { useUIStore } from "@/stores/uiStore";
 import { cn } from "@/lib/utils";
 import type { Conversation } from "@/types";
@@ -42,21 +42,21 @@ interface ConversationRailV2Props {
   compact?: boolean;
 }
 
-type RailFilter = "all" | "pinned" | "recent" | "folders";
-type ConversationSection = "Hoje" | "Ontem" | "Esta semana" | "Arquivadas";
+type RailFilter = "all" | "pinned" | "recent" | "older";
+type ConversationSection = "Hoje" | "Ontem" | "Esta semana" | "Anteriores";
 
 const FILTER_OPTIONS: { value: RailFilter; label: string }[] = [
   { value: "all", label: "Todas" },
   { value: "pinned", label: "Fixadas" },
   { value: "recent", label: "Recentes" },
-  { value: "folders", label: "Pastas" },
+  { value: "older", label: "Antigas" },
 ];
 
 const SECTION_ORDER: ConversationSection[] = [
   "Hoje",
   "Ontem",
   "Esta semana",
-  "Arquivadas",
+  "Anteriores",
 ];
 
 const RAIL_CONTROL_BUTTON_CLASS =
@@ -82,7 +82,7 @@ function getConversationSection(date: Date): ConversationSection {
   if (date >= startOfToday) return "Hoje";
   if (date >= startOfYesterday) return "Ontem";
   if (date >= sevenDaysAgo) return "Esta semana";
-  return "Arquivadas";
+  return "Anteriores";
 }
 
 function formatTimeLabel(date: Date): string {
@@ -160,8 +160,8 @@ function ConversationRowV2({
               </span>
             )}
           </span>
-          <span className="block truncate text-nano text-muted-foreground/80">{preview}</span>
-          <span className="mt-0.5 block text-nano text-muted-foreground/65">
+          <span className="block truncate text-nano text-muted-foreground">{preview}</span>
+          <span className="mt-0.5 block text-nano text-muted-foreground">
             {formatTimeLabel(updatedAt)}
           </span>
         </span>
@@ -173,6 +173,7 @@ function ConversationRowV2({
             variant="ghost"
             size="icon"
             disabled={disabled}
+            aria-label={`Opções de ${conversation.title || "Nova conversa"}`}
             className="absolute right-1 top-1/2 size-7 -translate-y-1/2 rounded-md opacity-0 transition-opacity hover:bg-[var(--gc-surface-control-hover)] group-hover:opacity-100 data-[state=open]:opacity-100 [@media(pointer:coarse)]:opacity-100"
           >
             <MoreVertical className="size-3.5" />
@@ -209,7 +210,32 @@ function ConversationRowV2({
   );
 }
 
-export function ConversationRailV2({ onOpenSettings, onClose, compact }: ConversationRailV2Props) {
+const PIN_KEY = "gaucho-pinned-conversations";
+const PIN_EVENT = "gaucho:pins-changed";
+
+function readPins() {
+  try { return localStorage.getItem(PIN_KEY); }
+  catch { return null; }
+}
+
+function subscribePins(notify: () => void) {
+  window.addEventListener(PIN_EVENT, notify);
+  window.addEventListener("storage", notify);
+  return () => {
+    window.removeEventListener(PIN_EVENT, notify);
+    window.removeEventListener("storage", notify);
+  };
+}
+
+function parsePins(value: string | null): Set<string> {
+  try {
+    const ids = value && JSON.parse(value);
+    if (Array.isArray(ids)) return new Set(ids.filter(id => typeof id === "string"));
+  } catch { /* Preferência antiga inválida. */ }
+  return new Set();
+}
+
+export const ConversationRailV2 = memo(function ConversationRailV2({ onOpenSettings, onClose, compact }: ConversationRailV2Props) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<RailFilter>("all");
   const [mountTimestamp] = useState(() => Date.now());
@@ -221,7 +247,9 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
     createConversation,
     deleteConversation,
   } = useConversations();
-  const { activeConversationId, isStreaming, setActiveConversationId } = useChatStore();
+  const activeConversationId = useChatStore(state => state.activeConversationId);
+  const isStreaming = useChatStore(state => state.isStreaming);
+  const setActiveConversationId = useChatStore(state => state.setActiveConversationId);
   const isMobile = useIsMobile();
   const openSoundCasePanel = useUIStore((state) => state.openSoundCasePanel);
 
@@ -250,16 +278,17 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
     try {
       const id = await createConversation("Nova conversa");
       setActiveConversationId(id);
+      if (!compact) onClose?.();
     } catch (creationError) {
       console.error("[ConversationRailV2] Falha ao criar conversa:", creationError);
       toast.error("Nao consegui abrir uma nova conversa agora.");
     }
-  }, [createConversation, isStreaming, setActiveConversationId, showStreamingGuard]);
+  }, [compact, createConversation, isStreaming, onClose, setActiveConversationId, showStreamingGuard]);
 
   const handleSelectConversation = useCallback(
     (id: string) => {
       if (id === activeConversationId) {
-        onClose?.();
+        if (!compact) onClose?.();
         return;
       }
       if (isStreaming) {
@@ -267,9 +296,9 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
         return;
       }
       setActiveConversationId(id);
-      onClose?.();
+      if (!compact) onClose?.();
     },
-    [activeConversationId, isStreaming, onClose, setActiveConversationId, showStreamingGuard]
+    [activeConversationId, compact, isStreaming, onClose, setActiveConversationId, showStreamingGuard]
   );
 
   const handleDeleteConversation = useCallback(
@@ -283,6 +312,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
 
       try {
         await deleteConversation(id);
+        forgetDraft(id);
 
         if (id === activeConversationId) {
           const nextConversation = remaining[0];
@@ -318,30 +348,20 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
     });
   }, [conversations]);
 
-  const [pinnedIds, setPinnedIds] = useState<Set<string>>(() => {
-    try {
-      const stored = localStorage.getItem("gaucho-pinned-conversations");
-      return stored ? new Set(JSON.parse(stored) as string[]) : new Set();
-    } catch {
-      return new Set();
-    }
-  });
+  const storedPins = useSyncExternalStore(subscribePins, readPins, () => null);
+  const pinnedIds = useMemo(() => parsePins(storedPins), [storedPins]);
 
   const handleTogglePin = useCallback((id: string) => {
-    setPinnedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-        toast.success("Conversa desafixada.");
-      } else {
-        next.add(id);
-        toast.success("Conversa fixada.");
-      }
-      try {
-        localStorage.setItem("gaucho-pinned-conversations", JSON.stringify([...next]));
-      } catch {}
-      return next;
-    });
+    const next = parsePins(readPins());
+    const removed = next.delete(id);
+    if (!removed) next.add(id);
+    try {
+      localStorage.setItem(PIN_KEY, JSON.stringify([...next]));
+      window.dispatchEvent(new Event(PIN_EVENT));
+      toast.success(removed ? "Conversa desafixada." : "Conversa fixada.");
+    } catch {
+      toast.error("Não consegui salvar as conversas fixadas neste navegador.");
+    }
   }, []);
 
   const visibleConversations = useMemo(() => {
@@ -360,7 +380,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
 
       if (filter === "pinned") return isPinned;
       if (filter === "recent") return isRecent;
-      if (filter === "folders") return !isRecent;
+      if (filter === "older") return !isRecent;
       return true;
     });
   }, [debouncedQuery, filter, mountTimestamp, pinnedIds, sortedConversations]);
@@ -386,7 +406,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
     return [
       {
         title:
-          filter === "pinned" ? "Fixadas" : filter === "recent" ? "Recentes" : "Pastas",
+          filter === "pinned" ? "Fixadas" : filter === "recent" ? "Recentes" : "Antigas",
         conversations: visibleConversations,
       },
     ];
@@ -430,6 +450,8 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
               type="button"
               disabled={isStreaming}
               onClick={() => handleSelectConversation(conv.id)}
+              aria-label={conv.title || "Conversa"}
+              aria-current={conv.id === activeConversationId ? "page" : undefined}
               title={conv.title || "Conversa"}
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-lg text-micro font-medium transition-colors",
@@ -447,6 +469,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
           size="icon"
           disabled={isStreaming}
           onClick={handleCreateConversation}
+          aria-label="Nova conversa"
           className={cn("size-8", RAIL_CONTROL_BUTTON_CLASS)}
         >
           <Plus className="size-3.5" />
@@ -479,6 +502,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
             size="icon"
             disabled={isStreaming}
             onClick={handleCreateConversation}
+            aria-label="Nova conversa"
             className="size-9 rounded-xl border border-primary/20 bg-primary text-primary-foreground shadow-[0_10px_22px_rgba(15,118,110,0.18)] hover:bg-primary/90 hover:text-primary-foreground"
           >
             <Plus className="size-4" />
@@ -491,6 +515,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Buscar"
+            aria-label="Buscar conversas"
             className="gc-clinical-input-surface h-9 rounded-xl border-[color:var(--gc-border-soft)] pl-8 text-xs focus-visible:border-primary/45 focus-visible:ring-primary/15"
           />
         </div>
@@ -502,6 +527,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
               type="button"
               onClick={() => setFilter(option.value)}
               data-active={filter === option.value}
+              aria-pressed={filter === option.value}
               className={RAIL_FILTER_BUTTON_CLASS}
             >
               {option.label}
@@ -534,9 +560,7 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
             sections.map((section) => (
               <div key={section.title} className="space-y-1">
                 <div className="mb-1 flex items-center gap-1.5 px-1 text-nano font-semibold uppercase tracking-label text-muted-foreground">
-                  {section.title === "Pastas" ? (
-                    <FolderClosed className="size-3" />
-                  ) : section.title === "Fixadas" ? (
+                  {section.title === "Fixadas" ? (
                     <Pin className="size-3" />
                   ) : (
                     <Clock className="size-3" />
@@ -600,4 +624,4 @@ export function ConversationRailV2({ onOpenSettings, onClose, compact }: Convers
       </div>
     </div>
   );
-}
+});

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Message } from "@/types";
 import { useChatStore } from "@/stores/chatStore";
+import { useSettingsStore } from "@/stores/settingsStore";
 
 const storage = vi.hoisted(() => ({
   conversations: new Map<string, Message[]>(),
@@ -169,7 +170,104 @@ afterEach(async () => {
   root = null;
   container = null;
   latest = null;
+  useSettingsStore.setState({ pendingModelId: null });
   vi.unstubAllGlobals();
+});
+
+describe("integridade ao editar ou regenerar", () => {
+  const original = [message("pergunta", "user", "Original"), message("resposta", "assistant", "Resposta anterior")];
+
+  it("preserva a conversa inclusive na próxima gravação quando o modelo está pendente", async () => {
+    storage.conversations.set("A", original);
+    useSettingsStore.setState({ pendingModelId: "gpt-qa-77" });
+    await mountHook();
+    expect(api().messages).toEqual(original);
+    let result;
+    await act(async () => { result = await api().editAndResend("pergunta", "Texto editado"); });
+    expect.soft(result).toBe(false);
+    expect.soft(api().messages).toEqual(original);
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+    await act(async () => { useSettingsStore.setState({ pendingModelId: null }); });
+    await act(async () => { void api().sendMessage("Pergunta seguinte"); });
+    await settle();
+    expect.soft(storage.saveConversationMessages).toHaveBeenCalledWith("A",
+      expect.arrayContaining([expect.objectContaining({id:"pergunta"}), expect.objectContaining({id:"resposta"})]));
+    await act(async () => { api().stopGeneration(); });
+  });
+
+  it("não grava a substituição quando a API rejeita a regeneração", async () => {
+    storage.conversations.set("A", original);
+    await mountHook();
+    const fallback = fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => url.endsWith("/api/chat")
+      ? Promise.resolve(Response.json({ error: "Indisponível" }, { status: 503 }))
+      : fallback(url, init));
+    await act(async () => { expect(await api().editAndResend("pergunta", "Original")).toBe(false); });
+    expect(api().messages).toEqual(original);
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+    expect(storage.saveConversationMessagesAndTitle).not.toHaveBeenCalled();
+  });
+
+  it("não duplica nem trunca quando o balão não existe mais", async () => {
+    storage.conversations.set("A", original);
+    await mountHook();
+    vi.stubGlobal("fetch", async () => Response.json({}, { status: 503 }));
+    await act(async () => { expect(await api().editAndResend("removido", "Antigo")).toBe(false); });
+    expect(api().messages).toEqual(original);
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+  });
+
+  it("descarta o stream de regeneração cancelado, mantendo o original para nova tentativa", async () => {
+    storage.conversations.set("A", original);
+    await mountHook();
+    let attempt!: Promise<boolean>;
+    await act(async () => { attempt = api().editAndResend("pergunta", "Outra versão"); });
+    await settle(15);
+    expect(streams).toHaveLength(1);
+    await act(async () => { api().stopGeneration(); });
+    await act(async () => { expect(await attempt).toBe(false); });
+    expect(api().messages).toEqual(original);
+  });
+
+  it.each(["response.failed", "response.incomplete", "conexão encerrada"])("preserva o histórico após texto parcial e %s", async (type) => {
+    storage.conversations.set("A", original);
+    await mountHook();
+    const fallback = fetch;
+    const partial = 'data: {"type":"response.output_text.delta","delta":"Parte"}\n\n';
+    const ending = type === "conexão encerrada" ? "" : `data: ${JSON.stringify({ type })}\n\n`;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => url.endsWith("/api/chat")
+      ? Promise.resolve(new Response(partial + ending))
+      : fallback(url, init));
+    await act(async () => { expect(await api().editAndResend("pergunta", "Outra versão")).toBe(false); });
+    expect(api().messages).toEqual(original);
+    expect(storage.saveConversationMessagesAndTitle).not.toHaveBeenCalled();
+  });
+
+  it("salva uma única substituição depois da resposta completa", async () => {
+    storage.conversations.set("A", original);
+    await mountHook();
+    const fallback = fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => url.endsWith("/api/chat")
+      ? Promise.resolve(new Response('data: {"type":"response.output_text.delta","delta":"Nova resposta"}\n\ndata: [DONE]\n\n'))
+      : fallback(url, init));
+    await act(async () => { expect(await api().editAndResend("pergunta", "Outra versão")).toBe(true); });
+    expect(api().messages.map(item => item.content)).toEqual(["Outra versão", "Nova resposta"]);
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+    expect(storage.saveConversationMessagesAndTitle).toHaveBeenCalledTimes(1);
+  });
+
+  it("repõe a conversa no servidor se o job de Documento falhar ao iniciar", async () => {
+    const document = [{ ...original[0], responseMode: "document" as const }, original[1]];
+    storage.conversations.set("A", document);
+    await mountHook();
+    const fallback = fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => url.endsWith("/api/chat/background")
+      ? Promise.resolve(Response.json({ error: "Indisponível" }, { status: 503 }))
+      : fallback(url, init));
+    await act(async () => { expect(await api().editAndResend("pergunta", "Outra versão")).toBe(false); });
+    expect(api().messages).toEqual(document);
+    expect(storage.saveConversationMessages).toHaveBeenLastCalledWith("A", document);
+  });
 });
 
 describe("useChat — Parar, reenviar e reconcile", () => {

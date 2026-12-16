@@ -1,6 +1,8 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @source not "../.next-before-sc2-20260906T170822Z";
+/* O diário e os testes usam reticências para ilustrar um breakpoint. */
+@source not inline("min-[…]:hidden");
 
 @custom-variant dark (&:is(.dark *));
 @custom-variant xs (@media (min-width: 420px));
@@ -1152,6 +1154,23 @@ body {
    do desktop (500–760px), seja no sheet do mobile (largura da tela). */
 .gc-panel-container {
   container: gc-panel / inline-size;
+}
+
+/* Em paisagem curta o botão de fechar cabe ao lado das abas. */
+@media (min-width: 640px) and (max-height: 500px) and (pointer: coarse) {
+  .gc-panel-container { position: relative; }
+  .gc-panel-mobile-title {
+    position: absolute;
+    z-index: 1;
+    right: var(--gc-mobile-context-header-x);
+    top: 0.5rem;
+    padding: 0;
+    background: transparent;
+  }
+  .gc-panel-mobile-title h2 { display: none; }
+  .gc-panel-tabs {
+    padding-right: calc(var(--gc-mobile-icon-button-size) + 2 * var(--gc-mobile-context-header-x));
+  }
 }
 
 .gc-atmosphere-shell,

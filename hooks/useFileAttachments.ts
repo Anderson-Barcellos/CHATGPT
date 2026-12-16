@@ -3,6 +3,7 @@
 import { useState, useCallback } from "react";
 import type { FileAttachment, FileAttachmentType } from "@/types";
 import { createAttachmentId } from "@/lib/chat/attachmentIds";
+import { useDraftField } from "@/stores/composerDrafts";
 
 const MAX_FILES = 10;
 const MAX_IMAGE_SIZE = 20 * 1024 * 1024;
@@ -166,7 +167,7 @@ export interface FileProcessingError {
 }
 
 export function useFileAttachments() {
-  const [attachments, setAttachments] = useState<FileAttachment[]>([]);
+  const [attachments, setAttachments] = useDraftField("attachments");
   const [isProcessing, setIsProcessing] = useState(false);
   const [errors, setErrors] = useState<FileProcessingError[]>([]);
 
@@ -174,14 +175,10 @@ export function useFileAttachments() {
     const fileArray = Array.from(files);
     const newErrors: FileProcessingError[] = [];
 
-    let currentCount = 0;
-    setAttachments((current) => {
-      currentCount = current.length;
-      if (currentCount >= MAX_FILES) {
-        newErrors.push({ fileName: "geral", error: `Maximo de ${MAX_FILES} arquivos atingido` });
-      }
-      return current;
-    });
+    const currentCount = attachments.length;
+    if (currentCount >= MAX_FILES) {
+      newErrors.push({ fileName: "geral", error: `Máximo de ${MAX_FILES} arquivos atingido` });
+    }
 
     setIsProcessing(true);
     setErrors([]);
@@ -239,19 +236,19 @@ export function useFileAttachments() {
       }
     }
 
-    setAttachments((current) => [...current, ...processed]);
+    setAttachments((current) => [...current, ...processed].slice(0, MAX_FILES));
     if (newErrors.length > 0) setErrors(newErrors);
     setIsProcessing(false);
-  }, []);
+  }, [attachments.length, setAttachments]);
 
   const removeFile = useCallback((id: string) => {
     setAttachments((current) => current.filter((a) => a.id !== id));
-  }, []);
+  }, [setAttachments]);
 
   const clearFiles = useCallback(() => {
     setAttachments([]);
     setErrors([]);
-  }, []);
+  }, [setAttachments]);
 
   return { attachments, isProcessing, errors, addFiles, removeFile, clearFiles };
 }

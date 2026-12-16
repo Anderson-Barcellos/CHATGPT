@@ -2,13 +2,18 @@
 
 import { addMemory, deleteMemory, listMemories, updateMemory } from "@/lib/storage/memories";
 import { Memory, MemoryCategory } from "@/types";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 
 let memoriesBootstrapPromise: Promise<void> | null = null;
 
 export function useMemories() {
-  const { memories, setMemories } = useSettingsStore();
+  const memories = useSettingsStore(state => state.memories);
+  const setMemories = useSettingsStore(state => state.setMemories);
+  const orderedMemories = useMemo(
+    () => memories.slice().sort((a, b) => b.priority - a.priority),
+    [memories]
+  );
   const [error, setError] = useState<string | null>(null);
   const hasBootstrappedRef = useRef(false);
 
@@ -77,7 +82,7 @@ export function useMemories() {
   }, [setMemories]);
 
   return {
-    memories: memories.slice().sort((a, b) => b.priority - a.priority),
+    memories: orderedMemories,
     addMemory: add,
     updateMemory: update,
     deleteMemory: remove,

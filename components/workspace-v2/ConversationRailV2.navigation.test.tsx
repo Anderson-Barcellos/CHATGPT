@@ -47,10 +47,27 @@ beforeEach(() => {
 
 afterEach(async () => {
   await act(async () => root.unmount());
+  localStorage.removeItem("gaucho-pinned-conversations");
   container.remove();
 });
 
 describe("ConversationRailV2 mobile navigation", () => {
+  it("seleciona a fixada pelo trilho sem abrir a gaveta de conversas", async () => {
+    localStorage.setItem("gaucho-pinned-conversations", JSON.stringify([conversation.id]));
+    useChatStore.setState({ activeConversationId: "outra" });
+    const expand = vi.fn();
+    await act(async () => root.render(<ConversationRailV2 compact onOpenSettings={() => undefined} onClose={expand} />));
+    const shortcut = container.querySelector<HTMLButtonElement>(`button[title="${conversation.title}"]`)!;
+    await act(async () => shortcut.click());
+    expect(useChatStore.getState().activeConversationId).toBe(conversation.id);
+    expect(expand).not.toHaveBeenCalled();
+    expect(shortcut.getAttribute("aria-label")).toContain(conversation.title);
+  });
+  it("nomeia os controles de nova conversa e opções de cada conversa", async () => {
+    await act(async () => root.render(<ConversationRailV2 onOpenSettings={() => undefined} />));
+    expect(container.querySelector('button[aria-label="Nova conversa"]')).not.toBeNull();
+    expect(container.querySelector('button[aria-haspopup="menu"]')?.getAttribute("aria-label")).toContain(conversation.title);
+  });
   it("retira Descobrir do rail compacto e preserva os outros produtos", async () => {
     const expandConversations = vi.fn();
     await act(async () => root.render(<ConversationRailV2 compact onOpenSettings={() => undefined} onClose={expandConversations} />));

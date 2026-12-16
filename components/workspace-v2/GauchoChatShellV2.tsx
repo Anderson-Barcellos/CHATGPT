@@ -19,8 +19,9 @@ import { ContextPanelV2 } from "@/components/workspace-v2/ContextPanelV2";
 import { ConversationRailV2 } from "@/components/workspace-v2/ConversationRailV2";
 import { WorkspaceFrameV2 } from "@/components/workspace-v2/WorkspaceLayoutV2";
 import { ExportDropdown } from "@/components/workspace-v2/ExportDropdown";
-import { getReasoningLabel, isReasoningModel } from "@/lib/models/modelConfig";
-import type { Conversation, ResponseMode } from "@/types";
+import { getReasoningLabel } from "@/lib/models/modelConfig";
+import type { Conversation } from "@/types";
+import { useDraftField } from "@/stores/composerDrafts";
 import { useChat } from "@/hooks/useChat";
 import { NotesProvider } from "@/components/workspace-v2/NotesProvider";
 import { SelectionToolbar } from "@/components/chat/SelectionToolbar";
@@ -44,7 +45,10 @@ export function GauchoChatShellV2() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [splashDismissed, setSplashDismissed] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
-  const [responseMode, setResponseMode] = useState<ResponseMode>("default");
+  const openSettings = useCallback(() => setSettingsOpen(true), []);
+  const openSidebar = useCallback(() => setMobileSidebarOpen(true), []);
+  const closeSidebar = useCallback(() => setMobileSidebarOpen(false), []);
+  const [responseMode, setResponseMode] = useDraftField("mode");
   const isHydrated = useSyncExternalStore(
     () => () => undefined,
     () => true,
@@ -100,7 +104,7 @@ export function GauchoChatShellV2() {
   }, [activeConversationId, conversations, messages]);
 
   const currentModel = getChatModel(parameters.model, chatModelCatalog);
-  const reasoningLabel = isReasoningModel(parameters.model)
+  const reasoningLabel = currentModel?.capabilities.includes("reasoning")
     ? getReasoningLabel(parameters.reasoningEffort)
     : "";
   const artifactCount = chatMessages.filter((m) => m.artifact).length;
@@ -166,7 +170,7 @@ export function GauchoChatShellV2() {
       {showSplash && <SplashScreen onComplete={handleSplashComplete} />}
       <CommandPaletteProvider
         onNewConversation={() => void handleNewConversation()}
-        onOpenSettings={() => setSettingsOpen(true)}
+        onOpenSettings={openSettings}
       >
       <NotesProvider>
       <div>
@@ -179,18 +183,18 @@ export function GauchoChatShellV2() {
           artifactCount={artifactCount}
           mobileSidebarOpen={mobileSidebarOpen}
           onMobileSidebarOpenChange={setMobileSidebarOpen}
-          sidebar={<ConversationRailV2 onOpenSettings={() => setSettingsOpen(true)} />}
+          sidebar={<ConversationRailV2 onOpenSettings={openSettings} />}
           tabletSidebar={
             <ConversationRailV2
               compact
-              onOpenSettings={() => setSettingsOpen(true)}
-              onClose={() => setMobileSidebarOpen(true)}
+              onOpenSettings={openSettings}
+              onClose={openSidebar}
             />
           }
           mobileSidebar={
             <ConversationRailV2
-              onOpenSettings={() => setSettingsOpen(true)}
-              onClose={() => setMobileSidebarOpen(false)}
+              onOpenSettings={openSettings}
+              onClose={closeSidebar}
             />}
           chat={
             shouldShowRecoveryState ? (
@@ -210,13 +214,14 @@ export function GauchoChatShellV2() {
                 recentConversations={recentConversations}
                 activeConversationId={activeConversationId}
                 onSelectConversation={handleSelectConversation}
-                onOpenConversations={() => setMobileSidebarOpen(true)}
+                onOpenConversations={openSidebar}
               />
             )
           }
           composer={
             shouldShowRecoveryState ? null : (
               <CommandComposerContainerV2
+                key={activeConversationId}
                 sendMessage={sendMessage}
                 stopGeneration={stopGeneration}
                 isLoading={isChatLoading}
@@ -230,7 +235,7 @@ export function GauchoChatShellV2() {
           mobileContextPanel={<ContextPanelV2 />}
           mobileContextOpen={contextPanelOpen}
           onMobileContextOpenChange={setContextPanelOpen}
-          onOpenSettings={() => setSettingsOpen(true)}
+          onOpenSettings={openSettings}
           exportControl={<ExportDropdown />}
         />
       </div>

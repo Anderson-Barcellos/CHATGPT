@@ -4,6 +4,7 @@ import {
   type ClipboardEvent,
   type DragEvent,
   type KeyboardEvent,
+  memo,
   useCallback,
   useEffect,
   useMemo,
@@ -33,6 +34,7 @@ import { CommandComposerV2 } from "@/components/workspace-v2/WorkspaceLayoutV2";
 import { useFileAttachments } from "@/hooks/useFileAttachments";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { useSettingsStore } from "@/stores/settingsStore";
+import { useDraftField } from "@/stores/composerDrafts";
 import { useSpeechToText } from "@/hooks/useSpeechToText";
 import {
   getSupportedReasoningEfforts,
@@ -94,7 +96,7 @@ function formatRecordingDuration(durationMs: number) {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
-export function CommandComposerContainerV2({
+export const CommandComposerContainerV2 = memo(function CommandComposerContainerV2({
   sendMessage,
   stopGeneration,
   isLoading,
@@ -103,8 +105,8 @@ export function CommandComposerContainerV2({
   onResponseModeChange,
 }: CommandComposerContainerV2Props) {
   const isMobile = useIsMobile();
-  const [input, setInput] = useState("");
-  const [internalResponseMode, setInternalResponseMode] = useState<ResponseMode>("default");
+  const [input, setInput] = useDraftField("text");
+  const [internalResponseMode, setInternalResponseMode] = useDraftField("mode");
   const responseMode = externalResponseMode ?? internalResponseMode;
   const setResponseMode = onResponseModeChange ?? setInternalResponseMode;
   const [isDragging, setIsDragging] = useState(false);
@@ -117,7 +119,7 @@ export function CommandComposerContainerV2({
     setInput(
       composeSpeechTranscriptPreview(speechInputBaseRef.current, preview)
     );
-  }, []);
+  }, [setInput]);
   const {
     attachments,
     isProcessing,
@@ -226,7 +228,7 @@ export function CommandComposerContainerV2({
     if (!canSubmitComposerMessage({ hasContent, isProcessing })) return;
     const sent = await submitMessage(input);
     if (sent) setInput("");
-  }, [hasContent, input, isProcessing, submitMessage, isRecording, isTranscribing]);
+  }, [hasContent, input, isProcessing, submitMessage, isRecording, isTranscribing, setInput]);
 
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -263,7 +265,7 @@ export function CommandComposerContainerV2({
     } finally {
       speechActionRef.current = false;
     }
-  }, [input, isRecording, toggleRecording]);
+  }, [input, isRecording, toggleRecording, setInput]);
 
   const openAttachmentPicker = useCallback((mode: "file" | "image") => {
     const input = fileInputRef.current;
@@ -344,7 +346,7 @@ export function CommandComposerContainerV2({
     };
     window.addEventListener("gaucho:quote-text", handler);
     return () => window.removeEventListener("gaucho:quote-text", handler);
-  }, []);
+  }, [setInput]);
 
   useEffect(() => {
     const handler = (e: Event) => {
@@ -356,15 +358,16 @@ export function CommandComposerContainerV2({
   }, [setResponseMode]);
 
   useEffect(() => {
-    // Quick actions (Continuar/Encurtar) enviam o texto direto: setInput +
-    // handleSubmit num setTimeout chamava a closure antiga com o input vazio (B3).
+    // As ações do balão são independentes do texto, modo e anexos em preparação.
     const handler = (e: Event) => {
       const { text } = (e as CustomEvent<{ text: string }>).detail;
-      void submitMessage(text);
+      if (text?.trim() && !isLoading && !isRecording && !isTranscribing) {
+        void sendMessage(text, { responseMode: "default" });
+      }
     };
     window.addEventListener("gaucho:send-message", handler);
     return () => window.removeEventListener("gaucho:send-message", handler);
-  }, [submitMessage]);
+  }, [sendMessage, isLoading, isRecording, isTranscribing]);
 
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -608,4 +611,4 @@ export function CommandComposerContainerV2({
       )}
     </>
   );
-}
+});

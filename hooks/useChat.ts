@@ -188,9 +188,7 @@ export function useChat() {
     messages,
     setMessages,
     setIsStreaming,
-    addMessage,
     updateMessage,
-    truncateFromMessage,
     deleteMessagePair,
     activeConversationId,
     setActiveConversationId,
@@ -204,6 +202,8 @@ export function useChat() {
   const [isRecovering, setIsRecovering] = useState(true);
   const [conversationLoadNonce, setConversationLoadNonce] = useState(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  // Uma edição em andamento é provisória. Não publicar esse recorte no pagehide.
+  const pendingEditRef = useRef<string | null>(null);
   const activeBackgroundMessageRef = useRef<{
     conversationId: string;
     assistantMessageId: string;
@@ -412,6 +412,7 @@ export function useChat() {
       if (!isCurrent) return;
       setIsRecovering(true);
       setRecoveryError(null);
+      setComposerError(null);
       setMessages([]);
 
       getConversation(activeConversationId)
@@ -477,6 +478,10 @@ export function useChat() {
 
       const state = useChatStore.getState();
       if (!state.isStreaming || !state.activeConversationId) return;
+      if (pendingEditRef.current === state.activeConversationId) {
+        abortControllerRef.current?.abort();
+        return;
+      }
 
       const hasPendingBackground = state.messages.some(isPendingBackgroundMessage);
       if (!hasPendingBackground) {
@@ -539,11 +544,11 @@ export function useChat() {
   }, [activeConversationId, messages, setIsStreaming, syncBackgroundMessage]);
 
   const sendMessage = useCallback(
-    async (content: string, options: SendMessageOptions = {}) => {
+    async (content: string, options: SendMessageOptions = {}, replaceId?: string) => {
       const responseMode = options.responseMode ?? "default";
       const hasAttachments = (options.attachments?.length ?? 0) > 0;
       if (!content.trim() && !hasAttachments) return false;
-      if (isLoading) return false;
+      if (isLoading || isRecovering || useChatStore.getState().isStreaming) return false;
 
       if (useSettingsStore.getState().pendingModelId) {
         setComposerError("O modelo salvo ainda está carregando. Aguarde ou escolha um modelo no seletor.");
@@ -554,6 +559,14 @@ export function useChat() {
         setComposerError("Ainda nao existe uma conversa pronta para enviar a mensagem.");
         return false;
       }
+
+      const original = readOwnedConversationMessages(activeConversationId);
+      if (!original) return false;
+      const cut = replaceId === undefined ? original.length
+        : original.findIndex(message => message.id === replaceId && message.role === "user");
+      if (cut < 0) return false;
+      const editing = replaceId !== undefined;
+      if (editing) pendingEditRef.current = activeConversationId;
 
       setIsLoading(true);
       setIsStreaming(true);
@@ -570,9 +583,8 @@ export function useChat() {
         attachments: options.attachments,
       };
 
-      addMessage(userMessage);
-
-      const input = buildInputFromMessages(useChatStore.getState().messages);
+      const requestMessages = [...original.slice(0, cut), userMessage];
+      const input = buildInputFromMessages(requestMessages);
 
       const assistantMessageId = crypto.randomUUID();
       const deepsearchProfile =
@@ -614,7 +626,7 @@ export function useChat() {
       );
       const usesReasoning = !!reasoning && reasoning.effort !== "none" && responseMode !== "quiz";
       const preferredDisplayMode = getPreferredDisplayMode(responseMode);
-      addMessage({
+      const nextMessages: Message[] = [...requestMessages, {
         id: assistantMessageId,
         role: "assistant",
         content: "",
@@ -624,7 +636,8 @@ export function useChat() {
         responseMode,
         ...(preferredDisplayMode && { preferredDisplayMode }),
         ...(usesReasoning && { reasoningStatus: "thinking" as const }),
-      });
+      }];
+      if (!editing) setMessages(nextMessages);
 
       let streamState = createInitialAssistantStreamState(usesReasoning);
       const streamPatchScheduler = createStreamPatchScheduler({
@@ -632,6 +645,7 @@ export function useChat() {
       });
 
       const throttledAutoSave = createThrottle(() => {
+        if (editing) return;
         const ownedMessages = readOwnedConversationMessages(activeConversationId);
         if (!ownedMessages) return;
         const snapshot = cloneMessagesForStorage(ownedMessages);
@@ -643,20 +657,17 @@ export function useChat() {
       }, STREAM_AUTO_SAVE_INTERVAL_MS);
 
       let sent = false;
+      let savedForBackground = false;
 
       try {
-        try {
-          await withConversationPersistenceRetry(() =>
-            saveConversationMessages(
-              activeConversationId,
-              cloneMessagesForStorage(useChatStore.getState().messages)
-            )
-          );
-        } catch (err) {
-          console.warn(
-            "[useChat] Falha em flush imediato pré-stream (segue mesmo assim):",
-            err
-          );
+        if (!editing) {
+          try {
+            await withConversationPersistenceRetry(() =>
+              saveConversationMessages(activeConversationId, cloneMessagesForStorage(nextMessages))
+            );
+          } catch (err) {
+            console.warn("[useChat] Falha em flush imediato pré-stream (segue mesmo assim):", err);
+          }
         }
         const retrievedContext = await searchMemoryContext({
           query: content,
@@ -671,7 +682,7 @@ export function useChat() {
           method: "POST", headers: { "Content-Type": "application/json" },
           // Retrieval uses an excerpt; the full message remains in the model input.
           body: JSON.stringify({ query: content.slice(0, 6000), draft: getPersonalDraft() }),
-          signal: abortControllerRef.current?.signal,
+          signal: abortController.signal,
         });
         if (!personalResponse.ok) throw new Error("Não consegui consultar o contexto pessoal atual. Tenta enviar novamente.");
         const personal = await personalResponse.json() as {
@@ -722,6 +733,8 @@ export function useChat() {
         };
 
         if (isDocumentLikeMode(responseMode)) {
+          abortController.signal.throwIfAborted();
+          if (editing) setMessages(nextMessages);
           updateMessage(assistantMessageId, {
             content: "Processando no servidor. Pode trocar de aba que eu sincronizo quando voltares.",
             isSearching: true,
@@ -732,11 +745,12 @@ export function useChat() {
             },
           });
 
+          // O job precisa encontrar o balão no servidor antes de iniciar.
+          const queued = readOwnedConversationMessages(activeConversationId);
+          if (!queued) throw new Error("Conversa indisponível.");
+          savedForBackground = true;
           await withConversationPersistenceRetry(() =>
-            saveConversationMessages(
-              activeConversationId,
-              cloneMessagesForStorage(useChatStore.getState().messages)
-            )
+            saveConversationMessages(activeConversationId, cloneMessagesForStorage(queued))
           );
 
           const response = await fetch(apiUrl("/api/chat/background"), {
@@ -792,6 +806,8 @@ export function useChat() {
         }
 
         let accumulated = "";
+        abortController.signal.throwIfAborted();
+        if (editing) setMessages(nextMessages);
 
         if (responseMode === "quiz") {
           const payload = (await response.json()) as { output_text?: string };
@@ -802,6 +818,7 @@ export function useChat() {
 
           const decoder = new TextDecoder();
           let buffer = "";
+          let completed = false;
 
           while (true) {
             const { done, value } = await reader.read();
@@ -812,10 +829,22 @@ export function useChat() {
             buffer = extraction.buffer;
 
             for (const payload of extraction.payloads) {
-              if (payload === "[DONE]") continue;
+              if (payload === "[DONE]") {
+                completed = true;
+                continue;
+              }
 
+              let event;
               try {
-                const event = JSON.parse(payload);
+                event = JSON.parse(payload);
+              } catch {
+                continue;
+              }
+              if (editing && ["response.failed", "response.incomplete", "error"].includes(event?.type)) {
+                throw new Error("Falha ao refazer a resposta. A conversa anterior foi preservada.");
+              }
+              if (event?.type) {
+                completed = event.type === "response.completed";
                 streamState = reduceAssistantStreamEvent(streamState, event);
                 accumulated = streamState.content;
                 streamPatchScheduler.schedule(
@@ -823,12 +852,13 @@ export function useChat() {
                   assistantStreamStateToMessagePatch(streamState)
                 );
                 throttledAutoSave.call();
-              } catch {
-                // Ignora chunks parciais ou eventos irrelevantes
               }
             }
           }
 
+          if (editing && !completed) {
+            throw new Error("A conexão caiu antes do fim da resposta. A conversa anterior foi preservada.");
+          }
           streamPatchScheduler.flush();
           streamState = finalizeAssistantStreamState(
             streamState,
@@ -842,6 +872,10 @@ export function useChat() {
           );
         }
 
+        if (editing) abortController.signal.throwIfAborted();
+        if (editing && !accumulated.trim() && !streamState.imageBase64) {
+          throw new Error("Resposta vazia. A conversa anterior foi preservada.");
+        }
         if (accumulated.trim().length > 0) {
           if (responseMode === "quiz") {
             const patch = buildQuizCompletionPatch(accumulated);
@@ -888,6 +922,24 @@ export function useChat() {
         sent = true;
       } catch (err) {
         streamPatchScheduler.flush();
+        if (editing) {
+          if (readOwnedConversationMessages(activeConversationId) && abortControllerRef.current === abortController) {
+            setMessages(original);
+            if (!abortController.signal.aborted) {
+              setComposerError(err instanceof Error ? err.message : "Não consegui refazer a resposta.");
+            }
+          }
+          if (savedForBackground) {
+            try {
+              await withConversationPersistenceRetry(() =>
+                saveConversationMessages(activeConversationId, cloneMessagesForStorage(original))
+              );
+            } catch {
+              toast.error("Não consegui restaurar a conversa no servidor. A versão anterior continua aberta.");
+            }
+          }
+          return false;
+        }
         if (err instanceof DOMException && err.name === "AbortError") {
           updateMessage(assistantMessageId, {
             ...buildAbortedAssistantMessagePatch(streamState, usesReasoning),
@@ -942,6 +994,7 @@ export function useChat() {
         // que encerra depois de Parar + reenviar não pode apagar o controller
         // nem as flags do envio novo (B1).
         if (abortControllerRef.current === abortController) {
+          pendingEditRef.current = null;
           const hasPendingBackground = useChatStore
             .getState()
             .messages.some(isPendingBackgroundMessage);
@@ -955,7 +1008,8 @@ export function useChat() {
     },
     [
       activeConversationId,
-      addMessage,
+      setMessages,
+      isRecovering,
       applyServerMessagePatch,
       contextAboutUser,
       getPersonalDraft,
@@ -984,16 +1038,11 @@ export function useChat() {
 
   const editAndResend = useCallback(
     async (messageId: string, newContent: string) => {
-      if (!newContent.trim() || !activeConversationId || isLoading || useChatStore.getState().isStreaming) return false;
-      const originalMessage = useChatStore
-        .getState()
-        .messages.find((message) => message.id === messageId);
-      truncateFromMessage(messageId);
-      await new Promise((r) => setTimeout(r, 0));
-      await sendMessage(newContent, buildEditResendOptions(originalMessage));
-      return true;
+      const originalMessage = useChatStore.getState().messages.find(message => message.id === messageId);
+      if (!originalMessage) return false;
+      return sendMessage(newContent, buildEditResendOptions(originalMessage), messageId);
     },
-    [activeConversationId, isLoading, truncateFromMessage, sendMessage]
+    [sendMessage]
   );
 
   const deleteMessage = useCallback(
@@ -1018,6 +1067,8 @@ export function useChat() {
   const stopGeneration = useCallback(() => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
+      // Aguarda a restauração antes de liberar uma troca ou outro envio.
+      if (pendingEditRef.current) return;
       setIsLoading(false);
       setIsStreaming(false);
       return;

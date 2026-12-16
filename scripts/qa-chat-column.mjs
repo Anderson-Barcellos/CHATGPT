@@ -102,7 +102,7 @@ try {
       const expectedExpanded = Math.min(Math.max(640, width * 0.5), 760);
       await page.getByRole('button', { name: 'Abrir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - expectedNormal) < 1, 'painel normal assentado');
-      await page.getByRole('button', { name: 'Expandir canvas', exact: true }).click();
+      await page.getByRole('button', { name: 'Expandir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - expectedExpanded) < 1 && await panel.getAttribute('data-context-mode') === (width >= 1440 ? 'docked' : 'floating'), 'encaixe ampliado assentado');
       if (width >= 2067) {
         await until(async () => {

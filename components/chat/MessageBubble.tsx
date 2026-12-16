@@ -142,7 +142,7 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
     setEditError(null);
     try {
       const accepted = await onEdit(message.id, editContent.trim());
-      if (accepted === false) setEditError("Aguarde a resposta terminar para reenviar. Teu texto está preservado.");
+      if (accepted === false) setEditError("Não consegui reenviar. Teu texto está preservado para tentar novamente.");
       else setIsEditing(false);
     } catch {
       setEditError("Não consegui reenviar. Teu texto está preservado para tentar novamente.");
