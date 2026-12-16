@@ -55,7 +55,8 @@ export function normalizeGeminiTtsSettings(value: unknown): GeminiTtsSettings {
   const { voice, persona, pace, expressiveness } = (value ?? {}) as Record<string, unknown>;
   return {
     voice: voice === "charon" ? "charon" : "fronteira",
-    persona: persona === "causo" ? "causo" : "tecnica",
+    // Causo de roda de mate é o padrão desde 16/12/2026, a pedido de Anders; a Fronteira Técnica segue selecionável.
+    persona: persona === "tecnica" ? "tecnica" : "causo",
     pace: pace === "calmo" ? "calmo" : pace === "agil" || pace === "dinamico" ? "dinamico" : "natural",
     expressiveness: expressiveness === "suave" || expressiveness === "alta" ? expressiveness : "equilibrada",
   };

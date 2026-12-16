@@ -7,16 +7,31 @@ import {
   type GeminiTtsSettings,
 } from "@/lib/tts/geminiTts";
 
-export const GEMINI_TTS_SETTINGS_KEY = "gaucho:gemini-tts:v1";
-const LEGACY_OPENAI_LIVE_SETTINGS_KEY = "gaucho:openai-live:v1";
+export const GEMINI_TTS_SETTINGS_KEY = "gaucho:gemini-tts:v2";
+/** Ajustes da v1 e do Live OpenAI mantêm voz, ritmo e expressividade, mas entram uma vez no causo, o padrão novo. */
+const PRE_CAUSO_SETTINGS_KEYS = ["gaucho:gemini-tts:v1", "gaucho:openai-live:v1"];
 const CHANGE_EVENT = "gaucho:gemini-tts-settings";
 let sessionFallback: string | null = null;
+
+function readPreCauso(): string | null {
+  for (const key of PRE_CAUSO_SETTINGS_KEYS) {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) continue;
+    try {
+      const { persona: _discarded, ...rest } = (JSON.parse(raw) ?? {}) as Record<string, unknown>;
+      return JSON.stringify(rest);
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 function read() {
   try {
     return sessionFallback
       ?? window.localStorage.getItem(GEMINI_TTS_SETTINGS_KEY)
-      ?? window.localStorage.getItem(LEGACY_OPENAI_LIVE_SETTINGS_KEY);
+      ?? readPreCauso();
   } catch {
     return sessionFallback;
   }
@@ -26,7 +41,7 @@ function subscribe(onChange: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (
       event.key === GEMINI_TTS_SETTINGS_KEY
-      || event.key === LEGACY_OPENAI_LIVE_SETTINGS_KEY
+      || PRE_CAUSO_SETTINGS_KEYS.includes(event.key ?? "")
       || event.key === null
     ) onChange();
   };

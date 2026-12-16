@@ -66,11 +66,11 @@ describe("voz e jeito de ler do Gemini TTS", () => {
   const normal = { voice: "charon", persona: "tecnica", pace: "natural", expressiveness: "equilibrada" } as const;
   const fronteira = { ...normal, voice: "fronteira" } as const;
 
-  it("começa na voz da fronteira e preserva escolhas válidas", () => {
-    expect(normalizeGeminiTtsSettings(null)).toEqual({ voice: "fronteira", persona: "tecnica", pace: "natural", expressiveness: "equilibrada" });
-    expect(normalizeGeminiTtsSettings({ pace: "calmo", expressiveness: "alta" })).toMatchObject({ voice: "fronteira", persona: "tecnica", pace: "calmo", expressiveness: "alta" });
-    expect(normalizeGeminiTtsSettings({ voice: "charon", persona: "causo" })).toMatchObject({ voice: "charon", persona: "causo" });
-    expect(normalizeGeminiTtsSettings({ voice: "Puck", persona: "locutor" })).toMatchObject({ voice: "fronteira", persona: "tecnica" });
+  it("começa na voz da fronteira contando causo e preserva escolhas válidas", () => {
+    expect(normalizeGeminiTtsSettings(null)).toEqual({ voice: "fronteira", persona: "causo", pace: "natural", expressiveness: "equilibrada" });
+    expect(normalizeGeminiTtsSettings({ pace: "calmo", expressiveness: "alta" })).toMatchObject({ voice: "fronteira", persona: "causo", pace: "calmo", expressiveness: "alta" });
+    expect(normalizeGeminiTtsSettings({ voice: "charon", persona: "tecnica" })).toMatchObject({ voice: "charon", persona: "tecnica" });
+    expect(normalizeGeminiTtsSettings({ voice: "Puck", persona: "locutor" })).toMatchObject({ voice: "fronteira", persona: "causo" });
   });
 
   it("mantém o Charon normal com a mesma voz e a mesma direção de antes", () => {

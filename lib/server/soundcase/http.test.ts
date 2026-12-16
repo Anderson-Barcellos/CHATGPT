@@ -15,7 +15,7 @@ describe("configurações de geração do SoundCase", () => {
     expect(parseSoundCaseSettings({ ...base, ttsProvider: "gemini", geminiVoice: "charon", geminiPersona: "causo" }))
       .toMatchObject({ geminiVoice: "charon", geminiPersona: "causo" });
     expect(parseSoundCaseSettings({ ...base, ttsProvider: "gemini" }))
-      .toMatchObject({ geminiVoice: "fronteira", geminiPersona: "tecnica" });
+      .toMatchObject({ geminiVoice: "fronteira", geminiPersona: "causo" });
     expect(parseSoundCaseSettings({ ...base, ttsProvider: "gemini", geminiVoice: "Puck" })).toBeNull();
     expect(parseSoundCaseSettings({ ...base, ttsProvider: "gemini", geminiPersona: "locutor" })).toBeNull();
   });

@@ -37,7 +37,7 @@ describe("rota Gemini TTS", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.text()).toBe("RIFF");
     expect(mocks.synthesize).toHaveBeenCalledWith("Título\n\nSegundo parágrafo.", "sintetica",
-      { voice: "fronteira", persona: "tecnica", pace: "calmo", expressiveness: "alta" }, expect.any(AbortSignal));
+      { voice: "fronteira", persona: "causo", pace: "calmo", expressiveness: "alta" }, expect.any(AbortSignal));
   });
 
   it("recusa texto vazio, texto acima do limite e ambiente sem chave", async () => {

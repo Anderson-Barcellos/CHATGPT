@@ -367,7 +367,7 @@ describe("direção e conferência da leitura ao vivo", () => {
     expect(instruction).toContain("leia em voz alta exatamente o texto recebido");
     expect(instruction).toContain("contador de histórias em roda de chimarrão");
     expect(instruction).toContain("Ritmo calmo e pausado");
-    expect(geminiLiveInstruction(settings)).toContain("sotaque gaúcho da fronteira");
+    expect(geminiLiveInstruction(normalizeGeminiTtsSettings({ persona: "tecnica" }))).toContain("sotaque gaúcho da fronteira");
   });
 
   it("manda um parágrafo por trecho, junta linhas curtas seguidas e fatia parágrafo longo em frases", () => {
