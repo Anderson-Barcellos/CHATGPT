@@ -139,20 +139,26 @@ try {
     assert.equal(new URL(page.url()).pathname.replace(/\/$/, ''), '/chat');
     assert.equal(await page.title(), 'GPT - Cliente IA Multi-Modal');
     await page.locator('.gc-assistant-bubble').first().waitFor();
-    // Configurações: voz da fronteira e Fronteira Técnica de saída; escolher o causo e a cadência calma.
+    // A voz da fronteira começa no causo. Conferir a ida à Técnica e a volta.
     await page.evaluate(() => window.dispatchEvent(new Event('gaucho:open-settings')));
     const settings = page.locator('[data-slot="gemini-tts-settings"]');
     const voiceSelect = settings.getByRole('combobox', { name: 'Voz Gemini TTS' });
     await voiceSelect.scrollIntoViewIfNeeded();
     assert.equal(await voiceSelect.inputValue(), 'fronteira');
     assert.deepEqual(await voiceSelect.locator('option').allTextContents(), ['Charon da fronteira', 'Charon normal']);
-    assert.equal(await settings.getByRole('combobox', { name: 'Jeito de ler Gemini TTS' }).inputValue(), 'tecnica');
-    await settings.getByRole('combobox', { name: 'Jeito de ler Gemini TTS' }).selectOption('causo');
+    const persona = settings.getByRole('combobox', { name: 'Jeito de ler Gemini TTS' });
+    assert.equal(await persona.inputValue(), 'causo');
+    await persona.selectOption('tecnica');
+    assert.equal(await persona.inputValue(), 'tecnica');
+    const readSettings = () => page.evaluate(() => JSON.parse(localStorage.getItem('gaucho:gemini-tts:v2')));
+    assert.deepEqual(await readSettings(), { voice: 'fronteira', persona: 'tecnica', pace: 'natural', expressiveness: 'equilibrada' });
+    await persona.selectOption('causo');
+    assert.equal(await persona.inputValue(), 'causo');
     await settings.getByRole('combobox', { name: 'Cadência Gemini TTS' }).selectOption('calmo');
     await settings.getByRole('combobox', { name: 'Expressividade Gemini TTS' }).selectOption('alta');
     await settings.screenshot({ path: path.join(out, `settings-${width}.png`) });
-    const stored = await page.evaluate(() => localStorage.getItem('gaucho:gemini-tts:v1'));
-    assert.deepEqual(JSON.parse(stored), { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta' });
+    const stored = await readSettings();
+    assert.deepEqual(stored, { voice: 'fronteira', persona: 'causo', pace: 'calmo', expressiveness: 'alta' });
     await page.keyboard.press('Escape');
     await page.waitForTimeout(300);
     // Os balões abrem com Gemini TTS selecionado; a leitura começa ao tocar.
@@ -270,7 +276,7 @@ try {
     assert.equal(overflow, false, 'sem rolagem horizontal');
     assert.deepEqual(errors, []);
     assert.equal(await page.locator('nextjs-portal').count(), 0);
-    results.push({ width, theme, stored: JSON.parse(stored), requests: speechBodies, overflow, hiddenTabPlayback, minimizedPlayback });
+    results.push({ width, theme, stored, requests: speechBodies, overflow, hiddenTabPlayback, minimizedPlayback });
     await context.close();
   }
   await writeFile(path.join(out, 'results.json'), JSON.stringify(results, null, 2));

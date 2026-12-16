@@ -18,7 +18,7 @@ import { useUIStore } from "@/stores/uiStore";
 import { DocumentCanvas } from "@/components/artifacts/DocumentCanvas";
 import { QuizCanvas } from "@/components/artifacts/QuizCanvas";
 import { ChatMarkdown } from "./ChatMarkdown";
-import { StreamingMarkdown } from "./StreamingMarkdown";
+import { WordWaveMarkdown } from "./WordWaveMarkdown";
 import { MessageArtifactCard } from "./MessageArtifactCard";
 import {
   cleanCitationMarkers,
@@ -134,7 +134,7 @@ export function MessageContent({ message, className }: MessageContentProps) {
 
   const renderMessageText = (markdownClassName?: string) =>
     canRenderStreamingText ? (
-      <StreamingMarkdown
+      <WordWaveMarkdown
         key={message.id}
         content={artifactContent}
         className={markdownClassName}

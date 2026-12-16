@@ -30,6 +30,18 @@ Browser/PWA
 
 ## Entrada e Shell
 
+### Onda de palavras — 16/12/2026
+
+O balão de texto do assistente no chat usa `WordWaveMarkdown`, com a mesma chave `message.id`. A máquina de streaming e o salvamento continuam trabalhando com o texto recebido. A apresentação guarda apenas a posição de leitura. Durante a geração, a última palavra aguarda o delimitador. O fim do fluxo libera também o fragmento final. O Studio continua usando `StreamingMarkdown` e o cursor original.
+
+Depois de GFM e KaTeX, `rehypeWordWave` numera palavras, linhas de código, linhas de tabela e fórmulas. O relógio de `useWordWave` atualiza os componentes de apresentação via contexto, sem analisar o Markdown de novo a cada quadro. Somente a parte recente da prosa usa spans de opacidade por 220 ms. A cadência começa com 45 ms, tende a 38 ms e acelera com o volume pendente. Ao concluir, a fila se ajusta para terminar em até seis segundos e desacelera nas últimas oito unidades até 80 ms. Mermaid aguarda a conclusão visual.
+
+Cada palavra guarda o tempo do quadro de origem e o deslocamento até o instante previsto. Antes da pintura, `WaveWord` ancora o início da animação nesse quadro. Assim, se o navegador pintar dois lotes juntos, cada palavra já aparece na fração correta do fade e as seguintes não passam à frente. Uma pausa de rede não acumula tempo para revelar palavras futuras.
+
+Histórico, cancelamentos, interrupções e falhas exibem de imediato o conteúdo disponível. Ocultar a página ou ativar movimento reduzido interrompe a animação daquele balão. A fila não é serializada. Desmontar cancela o quadro pendente.
+
+O acompanhamento do fim da conversa também observa a altura do balão durante a revelação. Subir além da tolerância de 80 px suspende o acompanhamento e cancela a rolagem agendada. Voltar ao fim ou usar o botão de mensagens recentes retoma o acompanhamento.
+
 ### Rascunhos e reenvio — 13/12/2026
 
 `stores/composerDrafts.ts` guarda texto, modo e anexos pelo ID da conversa durante a vida da página. Trocar de conversa preserva o rascunho. Enviar com sucesso, excluir a conversa ou recarregar a página o descarta. Continuar e Encurtar usam o chat padrão e enviam apenas o comando, sem consumir o rascunho.

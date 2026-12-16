@@ -1,5 +1,11 @@
 # BACKLOG
 
+## Onda contínua no chat — fechada em 16/12/2026
+
+Publicada às 11h09 BRT a build `PW7SrRk_R3M0T09aug6zp` da worktree isolada `/root/worktrees/gaucho-onda-20261216` (preservar), base `7ad4628`. Anterior `rZWLaJg_o8Ai-8bifqcI_` em `/root/.cache/gaucho-deploy/20261216T140903Z/next-before`. Plano em `docs/plans/2026-12-16-onda-continua.md`. O balão revela palavras com 220 ms de fade, desacelera nas oito últimas e respeita quem sobe para ler. O Studio mantém o cursor. O salvamento independe da apresentação.
+
+Corrigidas as inversões de opacidade identificadas por Anders na prévia. Zero inversões em 148.307 comparações nas duas rodadas no Chrome. Passaram os 1.478 testes, tipos, lint, build, oito suítes Playwright e a conferência pública em 1440 e 390 px. Saúde local e pública 200. Conversas anônimas 401. Evidências em `/root/.cache/gaucho-onda-20261216` e detalhes no diário.
+
 ## Causo como padrão, versionamento e faxina de worktrees — 16/12/2026
 
 Causo de roda de mate virou o jeito de ler padrão do Gemini TTS, do Live e do SoundCase (commit `179b22e`). Ajustes salvos passam para a chave `gaucho:gemini-tts:v2` e entram uma vez no causo, mantendo voz, ritmo e expressividade. A Fronteira Técnica continua selecionável. O pendente da main (cuia original, aba Tempo, revisão de 13/12) foi versionado por frente em `eb195d8`..`505a6ae` e enviado para `origin/main` junto com os quatro commits retidos desde 30/11. Build `rZWLaJg_o8Ai-8bifqcI_` publicada às 09h13 BRT por `scripts/deploy.sh`, com 1.463 testes, tsc, lint e build nos gates. Origem `/root/.cache/gaucho-deploy/20261216T121318Z/build` (não apagar), anterior em `next-before` no mesmo diretório. Saúde local e pública 200, conversas anônimas 401.

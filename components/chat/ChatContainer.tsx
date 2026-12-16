@@ -419,7 +419,21 @@ export function ChatContainer({
 
     scheduleScrollStateSync();
 
-    const handleScroll = () => syncScrollState();
+    let previousTop = container.scrollTop;
+    const handleScroll = () => {
+      // A fila visual pode continuar aumentando o balão depois do fim do
+      // stream. Subir no histórico tem prioridade sobre o próximo resize.
+      const movedUp = container.scrollTop < previousTop;
+      previousTop = container.scrollTop;
+      if (movedUp && getDistanceFromBottom(container) > AUTO_SCROLL_THRESHOLD) {
+        isTrackingBottomRef.current = false;
+        if (scrollFrameRef.current !== null) {
+          cancelAnimationFrame(scrollFrameRef.current);
+          scrollFrameRef.current = null;
+        }
+      }
+      syncScrollState();
+    };
     container.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => container.removeEventListener("scroll", handleScroll);
