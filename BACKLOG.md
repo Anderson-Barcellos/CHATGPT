@@ -1,5 +1,27 @@
 # BACKLOG
 
+## Revisão do chat — publicada e pronta para revisão em 13/12/2026
+
+Anders escolheu corrigir os bugs e fazer ajustes pontuais de React e interface, mantendo o desenho atual. A edição e a regeneração preservam o histórico em caso de recusa ou interrupção do streaming. Rascunhos com modo e arquivos ficam na memória da página por conversa. Continuar e Encurtar enviam só o comando. A paleta usa os modelos visíveis, o trilho acompanha as fixadas e o painel ganhou espaço em paisagem. A busca global, as pastas e a proposta de uma nova geração ficaram fora desta rodada.
+
+Build `vSZ7q33B4Npt1EhM8GLsT` publicada às 21h53 BRT. Passaram 1.460 testes, tipos, lint, build, oito suítes do projeto e oito cenários independentes repetidos pelo principal. Chrome e SQLite isolados confirmaram quatro mensagens após a tentativa recusada, novo envio e recarga. A altura acima do conteúdo do painel em 956 × 440 caiu de 174 para 57 px. Em 17 tamanhos a geometria do chat coincidiu com a anterior. Áudio em segundo plano continua sem comprovação. Evidências em `/root/.cache/gaucho-revisao-20261213`. Sem commit ou push.
+
+## Aba Tempo regional — publicada e pronta para revisão em 10/12/2026
+
+Plano aprovado em `docs/plans/2026-12-10-tempo-regional.md`. Base publicada `5dhofY4arkP8LSIvkxVTL`, candidata em `/root/worktrees/gaucho-tempo-regional`. Candidata `9yqcMB1neWEKZ1RPYIL2B` com 1.444 testes, tipos, lint e build aprovados. Aceite independente de 10 casos HTTP e seis cenários Chrome, reexecutado pelo principal. A estação em Lajeado, a arte real do Flare e o reuso no navegador passaram no preview. Oito suítes de regressão aprovadas. Publicada às 09h21 BRT com saúde local e pública 200. Chrome público mostrou 29,8 °C da estação Arroio do Meio/Lajeado às 09h15 e reutilizou a imagem de garoa na segunda abertura. A build anterior está em `/root/.cache/gaucho-deploy/20261210T122118Z/next-before`. Evidências em `/root/.cache/gaucho-tempo-regional/evidence`.
+
+## Aba Tempo — publicada e pronta para revisão em 08/12/2026
+
+Publicada em 08/12/2026 às 17h01 BRT a build `5dhofY4arkP8LSIvkxVTL`, da worktree `/root/worktrees/gaucho-tempo-localidade` (preservar). A aba Tempo mostra município e região da posição do GPS. A identificação é independente da previsão e da busca manual. Backup da anterior em `/root/.cache/gaucho-deploy/20261208T200132Z/next-before`. Chrome público confirmou **Uruguaiana, RS** com a posição emulada. Evidências em `/root/.cache/gaucho-tempo-localidade/evidence`.
+
+Publicada em 08/12/2026 às 16h42 BRT a build `sHH6ky__HDvgsBqlwVCze`, da worktree `/root/worktrees/gaucho-tempo` (preservar). A aba Tempo, entre Descobrir e Notas, reúne previsão local do Open-Meteo/WeatherNext 3 e interpretação sob demanda pelo GPT-6.2 Sol. A navegação móvel inclui o atalho Tempo. Backup da anterior em `/root/.cache/gaucho-deploy/20261208T194243Z/next-before`.
+
+Localização do navegador ou busca por cidade, 24 horas interativas, sete dias e faixa de temperatura do ensemble. Em Chrome, as consultas real e sintética passaram em 320, 390 e 1440 px. No fluxo público autenticado, GPS permitido, forecast com 24 horas e sete dias e leitura real do Sol. Plano em `docs/plans/2026-12-08-aba-tempo.md`; comandos e evidências em `/root/.cache/gaucho-tempo/evidence`.
+
+## Cuia original sem quadradinho — publicada em 01/12/2026
+
+Às 18h56 BRT, a build `fP9Q-4O0SvIOGs4L9xkKl` restaurou o desenho de `a52dd55` com o halo, as órbitas e a transparência originais. A splash e as boas-vindas continuam com a flutuação de seis segundos. O navegador e a PWA recebem a mesma arte. Fonte preservada em `/root/worktrees/gaucho-cuia-original` e evidências em `/root/.cache/gaucho-cuia-original/evidence`. A aparência no ícone instalado em aparelho físico segue sem verificação.
+
 ## Balões do chat com Gemini TTS e Gemini Live — publicada em 30/11/2026
 
 Às 19h36 BRT, a build `yNOTuKmwJ6wI3o1AJR4pB` (commit `960c0e4`) publicou o seletor dos balões com Gemini TTS · Charon como padrão e Gemini Live · Charon como opção. Pulse e Descobrir continuam abrindo em Grok TTS · Orion. A cuia, já publicada no mesmo dia, entrou na `main` junto com o ajuste. O backup da cuia está em `/root/.cache/gaucho-deploy/20261130T223608Z/next-before`.

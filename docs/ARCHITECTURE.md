@@ -1,5 +1,15 @@
 # Arquitetura
 
+## Aba Tempo
+
+Observação, previsão e paisagem são consultas independentes. O servidor compartilha o boletim da Defesa Civil RS por cinco minutos. Considera apenas a temperatura homologada, estação em operação, distância até 20 km e bloco com idade até 20 minutos. A previsão fornece os horários, o céu e a temperatura alternativa. O painel revalida observação e previsão vencidas ao voltar a ficar visível.
+
+GPS e busca manual resolvem a mesma coordenada aproximada pelo Nominatim. O nome do município e a UF identificam a região imediata no cadastro municipal do IBGE. Cada imagem tem chave estável de região, condição e dia/noite. A escrita temporária seguida de troca atômica publica o WebP completo; chamadas concorrentes à mesma chave compartilham a geração no processo. Horas selecionadas no gráfico consultam apenas o acervo existente.
+
+Ao receber o GPS, o painel consulta em paralelo o nome do município e a previsão. A consulta de nome usa a chave das coordenadas e só fica ativa no modo GPS. A cidade escolhida manualmente já traz seu nome do resultado da busca.
+
+O painel monta a consulta ao selecionar Tempo. A Geolocation API pede permissão para a própria origem. A busca manual usa o geocoder do Open-Meteo. A API do Gaúcho arredonda as coordenadas a duas casas e reúne a Forecast API e o ensemble WeatherNext 3 por timestamp em segundos. O navegador usa o fuso da localidade para exibição e descarta buscas antigas quando a cidade muda. O céu e o gráfico são renderizados localmente. O modelo recebe as horas locais e os valores do quadro em memória apenas ao solicitar a leitura. As consultas meteorológicas ficam fora da persistência do chat.
+
 ## Adaptador Anthropic do chat — 2026-10-15
 
 `lib/server/anthropicChat.ts` adapta Messages API ao protocolo de eventos do Gaúcho. O chat continua orquestrado por `hooks/useChat.ts`; instruções e contexto já montados entram no adaptador, junto com histórico textual e imagens. Continuações de tools preservam os blocos completos da resposta Anthropic, inclusive assinaturas; thinking de outros modelos não é reconstruído nem reutilizado. Memória usa os executores existentes, sem armazenamento paralelo. O catálogo compartilhado preserva Astra para Studio/Pulse e oculta Astra/Gemini apenas no seletor de chat. Documento com Claude resolve Luna `medium` antes de iniciar o fluxo background.
@@ -19,6 +29,14 @@ Browser/PWA
 ```
 
 ## Entrada e Shell
+
+### Rascunhos e reenvio — 13/12/2026
+
+`stores/composerDrafts.ts` guarda texto, modo e anexos pelo ID da conversa durante a vida da página. Trocar de conversa preserva o rascunho. Enviar com sucesso, excluir a conversa ou recarregar a página o descarta. Continuar e Encurtar usam o chat padrão e enviam apenas o comando, sem consumir o rascunho.
+
+Em edição ou regeneração, `useChat` valida o envio antes de montar o histórico substituto. Durante o streaming, o recorte é provisório e fica fora da gravação periódica e do `pagehide`. Recusa, cancelamento ou resposta incompleta preservam a versão anterior. Documento e Deepsearch precisam gravar o balão antes de pedir o início do trabalho ao servidor. Se o início falhar, o cliente tenta restaurar a versão anterior e avisa se a gravação de recuperação também falhar.
+
+A lista de conversas monta a variante correspondente à largura. A lista compacta e a gaveta compartilham as fixadas por `useSyncExternalStore`, com um evento local e o evento `storage` entre abas. O campo do cabeçalho pesquisa comandos. A paleta e o seletor usam as linhas visíveis do mesmo catálogo de modelos.
 
 ### Interação mobile — 2026-10-21
 

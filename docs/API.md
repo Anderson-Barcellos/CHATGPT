@@ -1,5 +1,19 @@
 # API
 
+## Tempo
+
+- `GET /api/weather/observation?lat=...&lon=...` devolve `{observation}` com estação, temperatura em °C, distância em km e instante Unix em segundos. `null` indica ausência de medição elegível e 502 indica falha da rede de estações.
+- Na previsão, `hours[].precipitationMm` corresponde ao intervalo de uma hora encerrado em `time`, e `days[].precipitationMm` ao total previsto do dia local. `rain` mantém o significado de probabilidade. Volume e chance podem ser nulos independentemente.
+- `GET /api/weather/scenes?lat=...&lon=...` lê a região e seu índice de imagens. `POST /api/weather/scenes` recebe as coordenadas numéricas `lat, lon` e o `id` da previsão e devolve `{key}` para a condição corrente. A referência deve pertencer à posição. Região ou condição desconhecida devolve chave nula. `GET /api/weather/scenes/[key]` entrega WebP autenticado com cache privado.
+
+As rotas usam a sessão do chat e o prefixo configurado por `apiUrl()`. Datas são instantes Unix em segundos, com fuso IANA da localidade. Temperaturas usam °C, vento km/h e probabilidade de precipitação %. Um valor indisponível é `null`.
+
+- `GET /api/weather/locality?lat=...&lon=...` resolve o nome do município da posição do GPS em paralelo à previsão. Devolve `{label}` com cidade e região ou `null` quando não há localidade identificada. A busca manual fornece seu próprio rótulo.
+
+- `GET /api/weather/locations?q=...` busca de dois a cem caracteres e devolve `{places:[{label,lat,lon}]}`.
+- `GET /api/weather/forecast?lat=...&lon=...` devolve `{id,timezone,current,hours,days,temperatureSource}`. A série horária começa na hora atual local. Quando o ensemble fica indisponível, a previsão de temperatura usa Open-Meteo e omite a faixa. HTTP 502 sinaliza que a previsão principal está indisponível.
+- `POST /api/weather/interpret` recebe `{id}` e devolve `{text}`. O servidor interpreta o quadro consultado, guardado por até uma hora em memória. Referência expirada devolve 409. A rota aplica o limitador da aplicação.
+
 ## Anthropic no chat — 2026-10-15
 
 `POST /api/chat` aceita os Claude iniciais e os IDs Anthropic cadastrados, em `responseMode="default"` com streaming. O adaptador usa a Messages API e traduz texto, atividade, citações e uso agregado para o SSE interno. Os Claude 5.5 iniciais aceitam `low|medium|high|xhigh|max` e começam em `medium`. Para novos IDs, o adaptador aplica os esforços retornados pela Models API.
@@ -347,7 +361,7 @@ usa Orion/MP3 e aplica apenas `mode` e `speed`.
 | `POST` | `/api/tts/xai` | Gera trecho MP3 com Orion, `pt-BR` e velocidade entre 0,7 e 1,5; autenticação obrigatória quando habilitada, chave server-side |
 | `POST` | `/api/tts/xai/merge` | Recebe dois ou mais trechos MP3 autenticados e remuxa o arquivo completo para download, sem chamar a xAI |
 | `POST` | `/api/realtime/tts-call` | Cria sessão SDP/WebRTC experimental com `gpt-realtime-2.1-mini` |
-| `POST` | `/api/tts/gemini` | Gera WAV PCM16 mono de 24 kHz com a voz e o jeito de ler pedidos (`voice`: `fronteira` ou `charon`; `persona`: `tecnica` ou `causo`; `pace`; `expressiveness`), com autenticação do app e chave server-side. Sem `voice`, usa a voz da fronteira |
+| `POST` | `/api/tts/gemini` | Gera WAV PCM16 mono de 24 kHz com a voz e o jeito de ler pedidos (`voice`: `fronteira` ou `charon`; `persona`: `tecnica` ou `causo`; `pace`; `expressiveness`), com autenticação do app e chave server-side. Sem `voice`, usa a voz da fronteira; sem `persona`, conta causo |
 | `POST` | `/api/tts/gemini/mp3` | Recebe o WAV completo da leitura (corpo `audio/wav`, até 100 MB) e devolve MP3 mono convertido pelo ffmpeg local para salvar, com autenticação do app e sem chamar o Google |
 | `POST` | `/api/tts/gemini/live` | Abre uma leitura contínua com o Gemini Live (`{ text, persona?, pace?, expressiveness? }`, até 20.000 caracteres) e responde `{ id, parts, estimatedSeconds }`; `429` com duas leituras em andamento, `503` sem `GEMINI_API_KEY` |
 | `GET` | `/api/tts/gemini/live/[id]` | MP3 da leitura (128 kbps, mono, 24 kHz). Em andamento sai em fluxo, sem `Content-Length`; pronta, é arquivo com `Accept-Ranges: bytes`. `?from=<segundos>` começa a entrega naquele instante; `?download=1` devolve o arquivo inteiro com `Content-Disposition` (`409` antes do fim) |

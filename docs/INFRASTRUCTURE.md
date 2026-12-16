@@ -1,5 +1,11 @@
 # Infraestrutura
 
+A aba Tempo consulta a Rede Hidrometeorológica do RS em `redehidrometeorologica.defesacivil.rs.gov.br/graphql` e o cadastro de municípios em `servicodados.ibge.gov.br`. As paisagens ficam em `data/weather-scenes/` no diretório de runtime do processo. Cada preview usa seu próprio diretório de trabalho. A extensão WebP tem autenticação explícita na rota.
+
+Para nomear o GPS da aba Tempo, o servidor consulta o endpoint de geocodificação reversa do Nominatim com precisão de duas casas decimais e nível de cidade. Cache em memória por até 24 horas, consultas idênticas simultâneas compartilhadas e limite global de uma consulta externa por segundo no processo do Gaúcho. A variável opcional `WEATHER_NOMINATIM_REVERSE_URL` troca o endpoint compatível. A interface atribui o nome aos colaboradores do OpenStreetMap.
+
+A aba Tempo usa geolocalização da própria origem (`geolocation=(self)` em Next e no proxy da aplicação). O backend consulta `api.open-meteo.com`, `ensemble-api.open-meteo.com` e `geocoding-api.open-meteo.com` por HTTPS. O plano gratuito do Open-Meteo atende ao uso pessoal não comercial. A interpretação opcional usa a chave OpenAI já configurada no serviço.
+
 **Última atualização:** 2026-11-24 (Roboto e respiro de placas publicados)
 **Produção:** `https://sonaris.us/chat` — host `srv1927271`
 **Porta local:** `3040`

@@ -24,7 +24,17 @@ Principais areas:
 
 ## Estado atual do projeto
 
-A build viva desde 30/11/2026 às 19h43 BRT é a `kbINlhQAI8jTJY96UUfO2` (commit `6bddc3a`), da worktree `/root/.codex/worktrees/gaucho-audio-prime-guard/CHATGPT` (**preservar**). Corrige a troca de fonte durante o desbloqueio do áudio do navegador. A build anterior `yNOTuKmwJ6wI3o1AJR4pB`, publicada às 19h36 BRT (commit `960c0e4`), introduziu os dois motores Gemini nos balões e está em `/root/.cache/gaucho-deploy/20261130T224319Z/next-before`. Sua origem `/root/.codex/worktrees/gaucho-chat-gemini-player/CHATGPT` também deve ser preservada.
+Publicada em 13/12/2026 às 21h53 BRT a build `vSZ7q33B4Npt1EhM8GLsT`, da worktree `/root/worktrees/gaucho-revisao-20261213` (preservar). Edição e regeneração protegem o histórico, as ações rápidas respeitam o rascunho por conversa e a paleta usa o catálogo do seletor. Ajustes de renderização, fixadas e painel móvel em `docs/ARCHITECTURE.md` e `BACKLOG.md`. Backup da anterior em `/root/.cache/gaucho-deploy/20261214T005346Z/next-before`.
+
+Publicada em 10/12/2026 às 09h21 BRT a build `9yqcMB1neWEKZ1RPYIL2B`, da worktree `/root/worktrees/gaucho-tempo-regional` (preservar). A aba Tempo prioriza estações da Defesa Civil RS, exibe precipitação em mm e reutiliza paisagens por região do IBGE. Backup da anterior em `/root/.cache/gaucho-deploy/20261210T122118Z/next-before`.
+
+Publicada em 08/12/2026 às 17h01 BRT a build `5dhofY4arkP8LSIvkxVTL`, da worktree `/root/worktrees/gaucho-tempo-localidade` (preservar). A aba Tempo mostra município e região da posição do GPS. A identificação é independente da previsão e da busca manual. Backup da anterior em `/root/.cache/gaucho-deploy/20261208T200132Z/next-before`.
+
+Publicada em 08/12/2026 às 16h42 BRT a build `sHH6ky__HDvgsBqlwVCze`, da worktree `/root/worktrees/gaucho-tempo` (preservar). A aba Tempo, entre Descobrir e Notas, reúne previsão local do Open-Meteo/WeatherNext 3 e interpretação sob demanda pelo GPT-6.2 Sol. A navegação móvel inclui o atalho Tempo. Backup da anterior em `/root/.cache/gaucho-deploy/20261208T194243Z/next-before`.
+
+Publicada em 01/12/2026 às 18h56 BRT a `fP9Q-4O0SvIOGs4L9xkKl`, da worktree `/root/worktrees/gaucho-cuia-original` (**preservar**). A cuia histórica de junho voltou ao layout, à splash e aos ícones de navegador/PWA, com fundo transparente e a flutuação atual da interface. Backup da anterior em `/root/.cache/gaucho-deploy/20261201T215643Z/next-before`.
+
+Publicada em 30/11/2026 às 19h43 BRT a `kbINlhQAI8jTJY96UUfO2` (commit `6bddc3a`), da worktree `/root/.codex/worktrees/gaucho-audio-prime-guard/CHATGPT` (**preservar**). Corrige a troca de fonte durante o desbloqueio do áudio do navegador. A build anterior `yNOTuKmwJ6wI3o1AJR4pB`, publicada às 19h36 BRT (commit `960c0e4`), introduziu os dois motores Gemini nos balões e está em `/root/.cache/gaucho-deploy/20261130T224319Z/next-before`. Sua origem `/root/.codex/worktrees/gaucho-chat-gemini-player/CHATGPT` também deve ser preservada.
 
 Publicada em 30/11/2026 às 18h44 BRT a build `7iidP93gIkck5EyGKp8CG`, da worktree `/root/worktrees/gaucho-cuia` (**preservar**). A cuia aparece sem moldura no layout, na splash, no favicon e nos arquivos da PWA. Fonte do desenho em `app/icon.svg`. A build anterior `IkbICbQAgkmxJMIAt18yF` está em `/root/.cache/gaucho-deploy/20261130T214415Z/next-before`. Validação e pendência de aparelho no BACKLOG.
 
