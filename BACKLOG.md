@@ -1,5 +1,11 @@
 # BACKLOG
 
+## Causo como padrão, versionamento e faxina de worktrees — 16/12/2026
+
+Causo de roda de mate virou o jeito de ler padrão do Gemini TTS, do Live e do SoundCase (commit `179b22e`). Ajustes salvos passam para a chave `gaucho:gemini-tts:v2` e entram uma vez no causo, mantendo voz, ritmo e expressividade. A Fronteira Técnica continua selecionável. O pendente da main (cuia original, aba Tempo, revisão de 13/12) foi versionado por frente em `eb195d8`..`505a6ae` e enviado para `origin/main` junto com os quatro commits retidos desde 30/11. Build `rZWLaJg_o8Ai-8bifqcI_` publicada às 09h13 BRT por `scripts/deploy.sh`, com 1.463 testes, tsc, lint e build nos gates. Origem `/root/.cache/gaucho-deploy/20261216T121318Z/build` (não apagar), anterior em `next-before` no mesmo diretório. Saúde local e pública 200, conversas anônimas 401.
+
+As 22 worktrees (`/root/worktrees/gaucho-*` e duas do Codex) e 17 branches locais saíram, todas com HEAD contido na main. Os diffs sem commit das 13 sujas, incluindo a cuia 3D nunca publicada, ficaram em `/root/backups/gaucho-worktrees-20261216` (`<nome>.diff`, `<nome>.untracked.tgz`, `<nome>.head`). As menções a "preservar" worktree no AGENTS.md e neste arquivo são histórico: os backups `next-before` anteriores que apontavam para elas já não servem para rollback.
+
 ## Revisão do chat — publicada e pronta para revisão em 13/12/2026
 
 Anders escolheu corrigir os bugs e fazer ajustes pontuais de React e interface, mantendo o desenho atual. A edição e a regeneração preservam o histórico em caso de recusa ou interrupção do streaming. Rascunhos com modo e arquivos ficam na memória da página por conversa. Continuar e Encurtar enviam só o comando. A paleta usa os modelos visíveis, o trilho acompanha as fixadas e o painel ganhou espaço em paisagem. A busca global, as pastas e a proposta de uma nova geração ficaram fora desta rodada.

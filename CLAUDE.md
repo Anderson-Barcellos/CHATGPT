@@ -10,7 +10,7 @@ Este arquivo é a ponte compacta para Claude Code. A autoridade operacional é `
 - `docs/ARCHITECTURE.md`: fluxos e fronteiras.
 - `docs/INFRASTRUCTURE.md`: Apache, systemd, env e deploy.
 - `docs/MODELS.md`: catálogo e defaults.
-- `BACKLOG.md`: estado das frentes e entregas; Descobrir IA está integrado na main e publicado para revisão; push aguarda confirmação dos commits anteriores incluídos.
+- `BACKLOG.md`: estado das frentes e entregas; main sincronizada com `origin/main` e sem worktrees desde 16/12/2026.
 
 ## Estado atual
 
