@@ -31,7 +31,9 @@ describe("WorkspaceFrameV2", () => {
     expect(markup).toContain('data-workspace-region="chat"');
     expect(markup).toContain('data-workspace-region="context"');
     expect(markup).toContain("Conversas recentes");
-    expect(markup).toContain("Artefato");
+    expect(markup).toContain(">Painel<");
+    expect(markup).toContain("Buscar comandos…");
+    expect(markup).not.toContain("Buscar conversas, notas");
     expect(markup).not.toContain("Preview do documento");
     expect(markup).toContain("gc-device-frame");
     expect(markup).toContain("overflow-clip");
@@ -93,8 +95,9 @@ describe("WorkspaceFrameV2", () => {
     expect(markup).not.toContain("Produtos Gaucho");
     expect(markup).not.toContain("/soundcase");
     expect(markup).not.toContain(">Som<");
-    expect(markup).toContain("repeat(4,minmax(0,1fr))");
+    expect(markup).toContain("repeat(5,minmax(0,1fr))");
     expect(markup).toContain("Descobrir");
+    expect(markup).toContain(">Tempo<");
   });
 });
 

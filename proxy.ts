@@ -14,6 +14,7 @@ const RATE_LIMITED_PATHS = [
   "/api/studio/workspace/unlock",
   "/api/studio/workspace/run",
   "/api/transcribe",
+  "/api/weather/interpret",
   "/api/auth/login",
   "/api/integrations/google/auth/start",
   "/api/calendar/events",
@@ -121,7 +122,7 @@ function addSecurityHeaders(response: NextResponse): NextResponse {
   headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
   headers.set(
     "Permissions-Policy",
-    "camera=(), microphone=(self), geolocation=(), interest-cohort=()"
+    "camera=(), microphone=(self), geolocation=(self), interest-cohort=()"
   );
 
   return response;
@@ -174,7 +175,7 @@ export async function proxy(request: NextRequest) {
     }
   }
 
-  if (shouldRateLimitPath(pathname)) {
+  if (shouldRateLimitPath(pathname) || (pathname === "/api/weather/scenes" && request.method === "POST")) {
     return applyRateLimit(request, pathname);
   }
 

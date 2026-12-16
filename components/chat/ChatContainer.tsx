@@ -36,10 +36,10 @@ import { getChatModel } from "@/lib/models/chatModelCatalog";
 import type { Conversation, Message } from "@/types";
 
 const SUGGESTIONS = [
-  { icon: Code, label: "Escrever codigo", desc: "Gere, refatore ou debug", prompt: "Me ajude a escrever um código em ", accent: "from-primary/20 to-accent/10", iconColor: "text-primary" },
+  { icon: Code, label: "Escrever código", desc: "Crie, refatore ou depure", prompt: "Me ajude a escrever um código em ", accent: "from-primary/20 to-accent/10", iconColor: "text-primary" },
   { icon: Scan, label: "Analisar imagem", desc: "DICOM, exames, fotos", prompt: "Analise a seguinte imagem: ", accent: "from-accent/20 to-primary/10", iconColor: "text-accent" },
   { icon: Lightbulb, label: "Explicar conceito", desc: "Simples, com exemplos", prompt: "Explique de forma simples e com exemplos o conceito de ", accent: "from-amber-500/20 to-primary/10", iconColor: "text-amber-600 dark:text-amber-300" },
-  { icon: Wand2, label: "Gerar imagem", desc: "Crie com DALL-E", prompt: "Gere uma imagem de ", accent: "from-rose-500/20 to-primary/10", iconColor: "text-rose-600 dark:text-rose-300", requiresImageGeneration: true },
+  { icon: Wand2, label: "Gerar imagem", desc: "Descreva a cena", prompt: "Gere uma imagem de ", accent: "from-rose-500/20 to-primary/10", iconColor: "text-rose-600 dark:text-rose-300", requiresImageGeneration: true },
   { icon: FileText, label: "Resumir texto", desc: "Conciso e claro", prompt: "Resuma o seguinte texto de forma clara e concisa:\n\n", accent: "from-primary/20 to-accent/10", iconColor: "text-primary" },
   { icon: Languages, label: "Traduzir", desc: "Qualquer idioma", prompt: "Traduza o seguinte texto para ", accent: "from-emerald-500/20 to-accent/10", iconColor: "text-emerald-700 dark:text-emerald-300" },
 ];
@@ -180,7 +180,7 @@ function WelcomeScreen({
               <div>
                 <div className="inline-flex items-center gap-2 rounded-full border border-primary/15 bg-primary/10 px-2.5 py-0.5 text-nano font-semibold uppercase tracking-label text-primary md:px-3 md:py-1 md:text-micro md:tracking-eyebrow">
                   <Sparkles className="h-3.5 w-3.5" />
-                  Workspace clínico
+                  Gaúcho Chat
                 </div>
 
                 <GPTLogo size={96} className="mt-5 animate-float" />
@@ -189,7 +189,7 @@ function WelcomeScreen({
                   Olá, Anders.
                 </h2>
                 <p className="mt-2 max-w-md text-body-sm leading-relaxed text-muted-foreground md:mt-3 md:text-base">
-                  No que posso te ajudar? Escolhe um ponto de partida e eu já deixo o composer pronto com o contexto inicial.
+                  No que posso te ajudar? Escolhe uma sugestão pra começar tua mensagem.
                 </p>
               </div>
 
@@ -203,7 +203,7 @@ function WelcomeScreen({
                 </span>
                 <span className="min-w-0">
                   <span className="block font-semibold text-foreground">Painel contextual</span>
-                  <span className="block text-micro">Exames, notas, Pulse e rotinas ficam ao lado da conversa.</span>
+                  <span className="block text-micro">Pulse, Descobrir, Tempo, Notas e Rotinas ao lado da conversa.</span>
                 </span>
               </button>
             </div>

@@ -17,15 +17,13 @@ import {
   StickyNote,
   AudioLines,
   Code2,
+  CloudSun,
   Newspaper,
 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { useCommandPaletteContext } from "@/components/command/CommandPaletteProvider";
-import {
-  getChatModels,
-  getFixedReasoningEffort,
-  getSupportedReasoningEfforts,
-} from "@/lib/models/modelConfig";
+import { getSupportedReasoningEfforts } from "@/lib/models/modelConfig";
+import { getChatModel } from "@/lib/models/chatModelCatalog";
 import { useStartNewConversation } from "@/hooks/useStartNewConversation";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
@@ -43,6 +41,7 @@ const REASONING_LEVELS: { label: string; value: ReasoningEffort; hint: string }[
 
 const RESPONSE_MODES = [
   { label: "Modo Chat", value: "default", icon: MessageSquare },
+  { label: "Modo Documento", value: "document", icon: FilePen },
   { label: "Deepsearch Medium", value: "deepsearch_medium", icon: FilePen },
   { label: "Deepsearch High", value: "deepsearch_high", icon: FilePen },
   { label: "Modo Quiz", value: "quiz", icon: HelpCircle },
@@ -51,13 +50,14 @@ const RESPONSE_MODES = [
 export function CommandPalette() {
   const router = useRouter();
   const { open, setOpen } = useCommandPaletteContext();
-  const { parameters, updateParameters } = useSettingsStore();
+  const { parameters, updateParameters, chatModelCatalog } = useSettingsStore();
   const openContextPanel = useUIStore((state) => state.openContextPanel);
   const startNewConversation = useStartNewConversation();
 
-  const chatModels = getChatModels();
-  const supportedReasoningEfforts = getSupportedReasoningEfforts(parameters.model);
-  const fixedReasoningEffort = getFixedReasoningEffort(parameters.model);
+  const chatModels = chatModelCatalog.rows.filter(row => row.visible).map(row => row.model);
+  const currentModel = getChatModel(parameters.model, chatModelCatalog);
+  const supportedReasoningEfforts = getSupportedReasoningEfforts(parameters.model, currentModel);
+  const fixedReasoningEffort = currentModel?.fixedReasoningEffort;
 
   const run = useCallback(
     (fn: () => void) => {
@@ -88,7 +88,8 @@ export function CommandPalette() {
         <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-label [&_[cmdk-group-heading]]:text-muted-foreground">
           <div className="flex items-center border-b border-[color:var(--gc-border-soft)] px-3">
             <Command.Input
-              placeholder="Buscar comando..."
+              aria-label="Buscar comandos"
+              placeholder="Buscar comandos…"
               className="flex h-11 w-full bg-transparent py-3 text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
@@ -201,12 +202,20 @@ export function CommandPalette() {
                 <span className="flex-1">Ver Pulse</span>
               </Command.Item>
               <Command.Item
+                value="painel tempo previsão clima"
+                onSelect={() => run(() => openContextPanel("weather"))}
+                className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm aria-selected:bg-accent"
+              >
+                <CloudSun className="size-4 shrink-0 text-muted-foreground" />
+                <span className="flex-1">Ver Tempo</span>
+              </Command.Item>
+              <Command.Item
                 value="painel notas capturas locais workspace"
                 onSelect={() => run(() => openContextPanel("notes"))}
                 className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm aria-selected:bg-accent"
               >
                 <StickyNote className="size-4 shrink-0 text-muted-foreground" />
-                <span className="flex-1">Ver Capturas locais</span>
+                <span className="flex-1">Ver Notas</span>
               </Command.Item>
               <Command.Item
                 value="painel pulse rotinas agendamentos recorrentes"

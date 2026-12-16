@@ -18,6 +18,7 @@ import {
   Brain,
   CalendarCheck,
   ChevronDown,
+  CloudSun,
   FileText,
   ImageIcon,
   Menu,
@@ -85,11 +86,12 @@ const RESPONSE_MODE_LABELS: Record<ResponseMode, string> = {
   quiz: "Quiz",
 };
 
+const DESKTOP_RAIL_QUERY = "(min-width: 1024px)";
 const DESKTOP_CONTEXT_QUERY = `(min-width: ${CONTEXT_SIDEBAR_BREAKPOINT}px)`;
 const EXPANDED_CONTEXT_QUERY = `(min-width: ${CONTEXT_EXPANDED_SIDEBAR_BREAKPOINT}px)`;
 const THREE_COLUMN_QUERY = `(min-width: ${THREE_COLUMN_FULL_BREAKPOINT}px)`;
 function subscribeDesktopContext(callback: () => void) {
-  const queries = [DESKTOP_CONTEXT_QUERY, EXPANDED_CONTEXT_QUERY, THREE_COLUMN_QUERY].map((query) =>
+  const queries = [DESKTOP_RAIL_QUERY, DESKTOP_CONTEXT_QUERY, EXPANDED_CONTEXT_QUERY, THREE_COLUMN_QUERY].map((query) =>
     window.matchMedia(query)
   );
   queries.forEach((query) => query.addEventListener("change", callback));
@@ -102,7 +104,7 @@ const getDesktopContextSnapshot = () =>
       ? 2
       : window.matchMedia(DESKTOP_CONTEXT_QUERY).matches
         ? 1
-        : 0;
+        : window.matchMedia(DESKTOP_RAIL_QUERY).matches ? 0 : -1;
 const getDesktopContextServerSnapshot = () => 0;
 
 interface WorkspaceFrameV2Props {
@@ -305,7 +307,7 @@ export function WorkspaceFrameV2({
       />
       <div className="relative z-10 flex h-full flex-col p-[var(--gc-shell-gutter)]">
         <div className="gc-clinical-shell gc-safe-x relative flex min-h-0 flex-1 overflow-hidden border border-[color:var(--gc-border-soft)]">
-          {!isMobile && (
+          {!isMobile && contextDockSpace >= 0 && (
             <aside
               data-workspace-region="sidebar"
               data-sidebar-compact={isDesktopSidebarCompact ? "true" : "false"}
@@ -320,7 +322,7 @@ export function WorkspaceFrameV2({
             </aside>
           )}
 
-          {tabletSidebar && !isMobile && (
+          {tabletSidebar && !isMobile && contextDockSpace < 0 && (
             <aside
               data-workspace-region="tablet-rail"
               className="gc-clinical-rail hidden min-h-0 w-[3.25rem] shrink-0 overflow-hidden border-r border-[color:var(--gc-border)] md:block lg:hidden"
@@ -397,12 +399,12 @@ export function WorkspaceFrameV2({
 
                 <button
                   type="button"
-                  aria-label="Buscar conversas, notas e rotinas"
+                  aria-label="Buscar comandos"
                   onClick={() => openCommandPalette(true)}
                   className="gc-header-search gc-clinical-input-surface hidden h-8 shrink-0 items-center gap-2 rounded-xl border border-[color:var(--gc-border-soft)] px-3 text-left text-micro text-muted-foreground transition-colors hover:bg-[var(--gc-surface-control-hover)] hover:text-foreground"
                 >
                   <Search className="size-3.5 shrink-0" />
-                  <span className="min-w-0 truncate">Buscar conversas, notas, rotinas...</span>
+                  <span className="min-w-0 truncate">Buscar comandos…</span>
                   <kbd className="ml-auto shrink-0 whitespace-nowrap rounded-md border border-[color:var(--gc-border-soft)] bg-background/70 px-1.5 py-0.5 font-sans text-nano text-muted-foreground">
                     Cmd K
                   </kbd>
@@ -418,7 +420,7 @@ export function WorkspaceFrameV2({
                     <Search className="size-4" />
                   </IconButton>
                   <IconButton
-                    label="Ajustar prompt"
+                    label="Ir para o campo de mensagem"
                     onClick={handleFocusComposer}
                     className="hidden sm:inline-flex"
                   >
@@ -443,7 +445,7 @@ export function WorkspaceFrameV2({
               </div>
 
               <div className="gc-clinical-subheader border-t border-[color:var(--gc-border-soft)] px-[0.575rem] pb-[0.575rem] pt-[0.115rem] md:hidden">
-                <div data-mobile-primary-nav className="grid h-[var(--gc-mobile-primary-nav-height)] min-h-[3.375rem] grid-cols-[minmax(0,1.3fr)_repeat(4,minmax(0,1fr))] items-center gap-[0.23rem] rounded-[1.15rem] border border-[color:var(--gc-border-soft)] bg-background/84 p-[0.23rem] shadow-[0_9px_22px_rgba(2,24,38,0.12)]">
+                <div data-mobile-primary-nav className="grid h-[var(--gc-mobile-primary-nav-height)] min-h-[3.375rem] grid-cols-[minmax(0,1.3fr)_repeat(5,minmax(0,1fr))] items-center gap-[0.23rem] rounded-[1.15rem] border border-[color:var(--gc-border-soft)] bg-background/84 p-[0.23rem] shadow-[0_9px_22px_rgba(2,24,38,0.12)] max-[360px]:grid-cols-6 max-[360px]:gap-px">
                   <button
                     type="button"
                     onClick={onNewConversation}
@@ -469,6 +471,14 @@ export function WorkspaceFrameV2({
                   >
                     <Newspaper className="size-[1.035rem]" />
                     Descobrir
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => openContextPanel("weather")}
+                    className="flex h-full min-w-0 flex-col items-center justify-center gap-0.25 rounded-xl text-[length:var(--gc-mobile-tab-font-size)] font-medium text-muted-foreground"
+                  >
+                    <CloudSun className="size-[1.035rem]" />
+                    Tempo
                   </button>
                   <button
                     type="button"
@@ -528,21 +538,16 @@ export function WorkspaceFrameV2({
                 </IconButton>
                 <div className="h-px w-6 bg-[var(--gc-border-soft)]" />
                 <span className="rotate-90 whitespace-nowrap text-nano font-medium uppercase tracking-eyebrow text-muted-foreground">
-                  Artefato
+                  Painel
                 </span>
               </div>
             ) : (
                 <div className="flex h-full flex-col">
                   <div className="gc-clinical-section-header flex h-[3.1rem] items-center justify-between border-b border-[color:var(--gc-border)] px-3">
-                    <div>
-                      <p className="text-body-sm font-semibold text-foreground">Painel operacional</p>
-                      <p className="text-nano uppercase tracking-label text-muted-foreground">
-                        Canvas · artefato · atividade
-                      </p>
-                  </div>
+                    <p className="text-body-sm font-semibold text-foreground">Painel operacional</p>
                   <div className="flex items-center gap-1">
                     <IconButton
-                      label={contextExpanded ? "Reduzir canvas" : "Expandir canvas"}
+                      label={contextExpanded ? "Reduzir painel" : "Expandir painel"}
                       onClick={() => setContextExpanded((current) => !current)}
                     >
                       {contextExpanded ? (
@@ -591,7 +596,7 @@ export function WorkspaceFrameV2({
           >
             <SheetHeader className="sr-only">
               <SheetTitle>Painel contextual</SheetTitle>
-              <SheetDescription>Preview, fontes e raciocínio da conversa.</SheetDescription>
+              <SheetDescription>Pulse, Descobrir, Tempo, Notas e Rotinas.</SheetDescription>
             </SheetHeader>
             {mobileContextPanel}
           </SheetContent>
@@ -696,7 +701,7 @@ export function CommandComposerV2({
             rows={1}
             disabled={disabled}
             readOnly={isRecording}
-            className="min-h-[var(--gc-mobile-textarea-min-height)] max-h-[var(--gc-mobile-textarea-max-height)] w-full resize-none bg-transparent px-[var(--gc-mobile-textarea-px)] pb-[var(--gc-mobile-textarea-pb)] pt-[var(--gc-mobile-textarea-pt)] text-[length:var(--gc-mobile-textarea-font-size)] leading-relaxed outline-none placeholder:text-muted-foreground/45 md:min-h-[42px] md:px-4 md:pb-2 md:pt-3 md:text-sm"
+            className="min-h-[var(--gc-mobile-textarea-min-height)] max-h-[var(--gc-mobile-textarea-max-height)] w-full resize-none bg-transparent px-[var(--gc-mobile-textarea-px)] pb-[var(--gc-mobile-textarea-pb)] pt-[var(--gc-mobile-textarea-pt)] text-[length:var(--gc-mobile-textarea-font-size)] leading-relaxed outline-none placeholder:text-muted-foreground md:min-h-[42px] md:px-4 md:pb-2 md:pt-3 md:text-sm"
           />
 
           {attachments.length > 0 && (
@@ -991,7 +996,7 @@ export function CommandComposerV2({
 
         </div>
 
-        <div className="mt-1.5 hidden items-center gap-2 text-nano text-muted-foreground/65 md:flex">
+        <div className="mt-1.5 hidden items-center gap-2 text-nano text-muted-foreground md:flex">
           <Archive className="size-3" />
           <span>Enter envia · Shift+Enter quebra linha · arraste arquivos ou cole imagens</span>
         </div>

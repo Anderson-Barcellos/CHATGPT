@@ -179,7 +179,7 @@ export interface SerializedConversation
   updatedAt: string;
 }
 
-export type ActivePanelTab = "activity" | "discover" | "notes" | "pulse";
+export type ActivePanelTab = "activity" | "discover" | "weather" | "notes" | "pulse";
 
 export interface CanvasOverlayState {
   x: number;

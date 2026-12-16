@@ -25,7 +25,7 @@ afterEach(async () => { await act(async () => root.unmount()); container.remove(
 
 it("carrega notícias somente ao selecionar a aba e desmonta ao voltar ao Pulse", async () => {
   await act(async () => root.render(<ContextPanelV2 />));
-  expect(Array.from(container.querySelectorAll('[role="tab"]')).map(node => node.textContent)).toEqual(["Pulse", "Descobrir", "Notas", "Rotinas"]);
+  expect(Array.from(container.querySelectorAll('[role="tab"]')).map(node => node.textContent)).toEqual(["Pulse", "Descobrir", "Tempo", "Notas", "Rotinas"]);
   expect(lifecycle.mount).not.toHaveBeenCalled();
   await act(async () => useUIStore.getState().openContextPanel("discover"));
   expect(container.querySelector('[aria-label="Descobrir IA"]')?.getAttribute("aria-selected")).toBe("true");

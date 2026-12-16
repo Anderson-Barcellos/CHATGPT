@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { memo } from "react";
 import { PanelRightClose } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -18,21 +19,20 @@ const DiscoverFeed = dynamic(() => import("@/components/discover/DiscoverPage").
   loading: () => <p role="status" className="p-4">Carregando notícias…</p>,
 });
 
-export function ContextPanelV2() {
+const WeatherPanel = dynamic(() => import("@/components/weather/WeatherPanel"), {
+  loading: () => <p role="status" className="p-4">Carregando o tempo…</p>,
+});
+
+export const ContextPanelV2 = memo(function ContextPanelV2() {
   const activePanelTab = useUIStore((state) => state.activePanelTab);
   const setActivePanelTab = useUIStore((state) => state.setActivePanelTab);
   const closeContextPanel = useUIStore((state) => state.closeContextPanel);
-  const { activeConversationId } = useChatStore();
+  const activeConversationId = useChatStore(state => state.activeConversationId);
 
   return (
     <div className="gc-panel-container flex h-full flex-col">
-      <div className="gc-clinical-section-header flex items-center justify-between border-b border-[color:var(--gc-border-soft)] px-[var(--gc-mobile-context-header-x)] py-[var(--gc-mobile-context-header-y)] md:hidden">
-        <div className="min-w-0">
-          <h2 className="truncate text-[length:var(--gc-mobile-panel-title-font-size)] font-semibold md:text-sm">Painel operacional</h2>
-          <p className="text-nano uppercase tracking-label text-muted-foreground">
-            Contexto
-          </p>
-        </div>
+      <div className="gc-panel-mobile-title gc-clinical-section-header flex items-center justify-between px-[var(--gc-mobile-context-header-x)] pt-1 md:hidden">
+        <h2 className="truncate text-[length:var(--gc-mobile-panel-title-font-size)] font-semibold">Painel operacional</h2>
         <Button
           variant="ghost"
           size="icon"
@@ -49,21 +49,16 @@ export function ContextPanelV2() {
         onValueChange={(v) => setActivePanelTab(v as ActivePanelTab)}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <div className="gc-clinical-section-header border-b border-[color:var(--gc-border-soft)] px-[var(--gc-mobile-context-header-x)] py-[var(--gc-mobile-context-header-y)]">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="truncate text-[length:var(--gc-mobile-panel-title-font-size)] font-semibold md:text-sm">Workspace</h2>
-              <p className="text-nano uppercase tracking-label text-muted-foreground">
-                acompanhamento em tempo real
-              </p>
-            </div>
-          </div>
-          <TabsList className="w-full rounded-xl border border-[color:var(--gc-border-soft)] bg-background/72 p-1">
+        <div className="gc-panel-tabs gc-clinical-section-header border-b border-[color:var(--gc-border-soft)] px-[var(--gc-mobile-context-header-x)] pb-2 pt-1 md:py-2">
+          <TabsList aria-label="Painel operacional" className="w-full rounded-xl border border-[color:var(--gc-border-soft)] bg-background/72 p-1">
             <TabsTrigger value="activity" className="h-[var(--gc-mobile-control-height)] rounded-lg text-[length:var(--gc-mobile-tab-font-size)] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:h-8 md:text-xs">
               Pulse
             </TabsTrigger>
             <TabsTrigger value="discover" aria-label="Descobrir IA" className="min-w-0 h-[var(--gc-mobile-control-height)] rounded-lg px-2 text-[length:var(--gc-mobile-tab-font-size)] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:h-8 md:text-xs">
               Descobrir
+            </TabsTrigger>
+            <TabsTrigger value="weather" className="h-[var(--gc-mobile-control-height)] rounded-lg px-2 text-[length:var(--gc-mobile-tab-font-size)] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:h-8 md:text-xs">
+              Tempo
             </TabsTrigger>
             <TabsTrigger value="notes" className="h-[var(--gc-mobile-control-height)] rounded-lg text-[length:var(--gc-mobile-tab-font-size)] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground md:h-8 md:text-xs">
               Notas
@@ -86,6 +81,10 @@ export function ContextPanelV2() {
           <DiscoverFeed embedded />
         </TabsContent>
 
+        <TabsContent value="weather" className="mt-0 min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <WeatherPanel />
+        </TabsContent>
+
         <TabsContent value="notes" className="mt-0 min-h-0 flex-1 overflow-hidden">
           <ScrollArea className="h-full">
             <div className="p-[var(--gc-mobile-panel-content-pad)]">
@@ -103,4 +102,4 @@ export function ContextPanelV2() {
       </Tabs>
     </div>
   );
-}
+});

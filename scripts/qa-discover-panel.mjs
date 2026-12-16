@@ -82,7 +82,7 @@ try {
     if (docked) await page.getByRole('button', { name: 'Abrir painel', exact: true }).click();
     else if (mobile) {
       const nav = page.locator('[data-mobile-primary-nav]');
-      assert.deepEqual(await nav.locator('button').allTextContents().then(labels => labels.map(s => s.trim())), ['Nova conversa', 'Pulse', 'Descobrir', 'Notas', 'Rotinas']);
+      assert.deepEqual(await nav.locator('button').allTextContents().then(labels => labels.map(s => s.trim())), ['Nova conversa', 'Pulse', 'Descobrir', 'Tempo', 'Notas', 'Rotinas']);
       const bounds = await nav.evaluate(node => Array.from(node.querySelectorAll('button')).map(button => {
         const rect = button.getBoundingClientRect();
         return { width: rect.width, height: rect.height, overflow: button.scrollWidth > button.clientWidth + 1 };
@@ -166,7 +166,7 @@ try {
           return suggestions.top >= intro.bottom - 1;
         }), 'Boas-vindas empilhadas sem sobreposição no chat estreito');
         if (columnWidth < 640) {
-          assert.equal(await page.getByRole('button', { name: 'Buscar conversas, notas e rotinas', exact: true }).isVisible(), false);
+          assert.equal(await page.locator('.gc-header-search').isVisible(), false);
           assert.equal(await page.getByRole('button', { name: 'Buscar comandos', exact: true }).isVisible(), true);
         }
       };
@@ -176,7 +176,7 @@ try {
         const anchor = Array.from(node.querySelectorAll('p')).find(p => p.getBoundingClientRect().bottom > top);
         window.__qaAnchor = { node: anchor, offset: anchor.getBoundingClientRect().top - top };
       });
-      await panel.getByRole('button', { name: 'Expandir canvas', exact: true }).click();
+      await panel.getByRole('button', { name: 'Expandir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - expandedWidth) < 1, 'ampliação fluida');
       await checkChatControls();
       assert.ok(await feed.evaluate(node => node === window.__qaFeed && node.scrollTop > 0));
@@ -186,7 +186,7 @@ try {
       await until(async () => (await card(1).boundingBox()).width > (await card(2).boundingBox()).width * 1.9, 'aberto ocupa as duas colunas');
       await page.screenshot({ path: `${out}/expanded-${width}-${theme}.png` });
       if (width >= 3440) await panel.screenshot({ path: `${out}/panel-expanded-${width}-${theme}.png` });
-      await panel.getByRole('button', { name: 'Reduzir canvas', exact: true }).click();
+      await panel.getByRole('button', { name: 'Reduzir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - originalWidth) < 1, 'redução');
       await until(() => stacked(card(2), card(3)), 'Descobrir volta a uma coluna ao reduzir');
       await until(() => feed.evaluate(node => Math.abs(window.__qaAnchor.node.getBoundingClientRect().top - node.getBoundingClientRect().top - window.__qaAnchor.offset) < 3), 'ponto de leitura após reduzir');
@@ -202,7 +202,7 @@ try {
     await run(2).waitFor();
     await until(() => (columns === 2 ? sideBySide : stacked)(run(0), run(1)), `Pulse em ${columns} coluna(s) com painel de ${panelWidth}px`);
     if (desktop) {
-      await panel.getByRole('button', { name: 'Expandir canvas', exact: true }).click();
+      await panel.getByRole('button', { name: 'Expandir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - expandedWidth) < 1, 'ampliação no Pulse');
       await until(() => sideBySide(run(0), run(1)), 'Pulse ampliado em duas colunas');
       await run(1).click();
@@ -211,7 +211,7 @@ try {
       await page.screenshot({ path: `${out}/pulse-expanded-${width}-${theme}.png` });
       await run(1).click();
       await until(() => sideBySide(run(0), run(1)), 'Pulse volta a duas colunas ao fechar a geração');
-      await panel.getByRole('button', { name: 'Reduzir canvas', exact: true }).click();
+      await panel.getByRole('button', { name: 'Reduzir painel', exact: true }).click();
       await until(async () => Math.abs((await panel.boundingBox()).width - normalWidth) < 1, 'redução no Pulse');
       await until(() => stacked(run(0), run(1)), 'Pulse volta a uma coluna ao reduzir');
     } else await page.screenshot({ path: `${out}/pulse-${width}-${theme}.png` });

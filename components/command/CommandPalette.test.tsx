@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CommandPalette } from "@/components/command/CommandPalette";
+import { DEFAULT_CHAT_MODEL_CATALOG } from "@/lib/models/chatModelCatalog";
 
 const mocks = vi.hoisted(() => ({ push: vi.fn(), setOpen: vi.fn(), openContextPanel: vi.fn() }));
 
@@ -45,6 +46,13 @@ vi.mock("@/stores/settingsStore", () => ({
   useSettingsStore: () => ({
     parameters: { model: "gpt-6-luna", reasoningEffort: "medium" },
     updateParameters: vi.fn(),
+    chatModelCatalog: {
+      revision: 2,
+      rows: [
+        ...DEFAULT_CHAT_MODEL_CATALOG.rows.map(row => ({ ...row, visible: row.model.id !== "deepseek-flash" })),
+        { visible: true, model: { ...DEFAULT_CHAT_MODEL_CATALOG.rows[0].model, name: "Modelo de teste", id: "gpt-qa-77" } },
+      ],
+    },
   }),
 }));
 
@@ -72,6 +80,14 @@ afterEach(async () => {
 });
 
 describe("CommandPalette", () => {
+  it("oferece apenas modelos visíveis, inclusive os personalizados, e abre Tempo", async () => {
+    await act(async () => root.render(<CommandPalette />));
+    expect(container.textContent).toContain("Modelo de teste");
+    expect(container.textContent).not.toContain("DeepSeek");
+    const tempo = Array.from(container.querySelectorAll("button")).find(button => button.textContent?.includes("Tempo"));
+    await act(async () => tempo!.click());
+    expect(mocks.openContextPanel).toHaveBeenCalledWith("weather");
+  });
   it("abre Descobrir dentro do chat sem navegar", async () => {
     await act(async () => root.render(<CommandPalette />));
     const discover = Array.from(container.querySelectorAll("button")).find((button) => button.textContent?.includes("Descobrir IA"));
