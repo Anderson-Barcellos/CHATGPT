@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   listConversations,
+  listConversationSummaries,
   createConversation,
 } from "./data";
 import { jsonError } from "@/lib/api/errors";
@@ -23,7 +24,10 @@ export async function GET(request: NextRequest) {
 
   const requestedLifecycle = request.nextUrl.searchParams.get("lifecycle");
   const lifecycle = requestedLifecycle === "archived" ? "archived" : "active";
-  const conversations = await listConversations({ lifecycle });
+  const summary = request.nextUrl.searchParams.get("summary") === "1";
+  const conversations = summary
+    ? await listConversationSummaries({ lifecycle })
+    : await listConversations({ lifecycle });
   return NextResponse.json(
     conversations.map((conversation) => serializeConversation(conversation))
   );

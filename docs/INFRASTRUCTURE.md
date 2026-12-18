@@ -4,13 +4,15 @@ A aba Tempo consulta a Rede Hidrometeorológica do RS em `redehidrometeorologica
 
 Para nomear o GPS da aba Tempo, o servidor consulta o endpoint de geocodificação reversa do Nominatim com precisão de duas casas decimais e nível de cidade. Cache em memória por até 24 horas, consultas idênticas simultâneas compartilhadas e limite global de uma consulta externa por segundo no processo do Gaúcho. A variável opcional `WEATHER_NOMINATIM_REVERSE_URL` troca o endpoint compatível. A interface atribui o nome aos colaboradores do OpenStreetMap.
 
-A aba Tempo usa geolocalização da própria origem (`geolocation=(self)` em Next e no proxy da aplicação). O backend consulta `api.open-meteo.com`, `ensemble-api.open-meteo.com` e `geocoding-api.open-meteo.com` por HTTPS. O plano gratuito do Open-Meteo atende ao uso pessoal não comercial. A interpretação opcional usa a chave OpenAI já configurada no serviço.
+A aba Tempo usa geolocalização da própria origem (`geolocation=(self)` em Next e no proxy da aplicação). O backend consulta `api.open-meteo.com`, `ensemble-api.open-meteo.com`, `air-quality-api.open-meteo.com` (best-effort) e `geocoding-api.open-meteo.com` por HTTPS. O plano gratuito do Open-Meteo atende ao uso pessoal não comercial. A interpretação opcional usa a chave OpenAI já configurada no serviço.
 
-**Última atualização:** 2026-11-24 (Roboto e respiro de placas publicados)
+**Última atualização:** 2026-12-18 (Performance/Refazer, Onda Orgânica O(1), Tempo repaginado e drop-in 4 GB publicados)
 **Produção:** `https://sonaris.us/chat` — host `srv1927271`
 **Porta local:** `3040`
 
 ## Topologia
+
+Publicada em 18/12/2026 às 16h35 BRT a build `zpseQd2tjy5FdL9X_v25n` (antes: `H02jCaAoCkyewy3ZFxVUf`) via `scripts/deploy.sh --from /root/worktrees/gaucho-perf-onda-tempo` (**preservar**), backup `/root/.cache/gaucho-deploy/20261218T193459Z/next-before`. Instalado drop-in `/etc/systemd/system/chatgpt.service.d/60-memory.conf` (`NODE_OPTIONS=--max-old-space-size=4096`). Apenas `chatgpt.service` reiniciado; saúde local e pública 200, anônimo 401, `data/*.json` intactos por SHA-256. Sem alteração de porta, proxy ou Apache.
 
 Publicada em 24/11/2026 às 15h31 BRT a Roboto variável local no lugar da Lexend, com placas flutuando com folga no desktop (margem 16–28 px, vão 14–20 px), vidro mais translúcido e linha de leitura de 697 px (balão de 14 a 15 px). Celular inalterado. Código commitado na `main` (`45103b2`), consolidando as publicações do dia que estavam sem commit. Build `C04WID3eIX2yfs43Et_sK` via `scripts/deploy.sh` a partir da `main`, origem `/root/.cache/gaucho-deploy/20261124T183131Z/build` (não apagar), anterior `qYzjpuWm0K0-Ja_nbb6ne` em `/root/.cache/gaucho-deploy/20261124T183131Z/next-before`. Passaram 1.321 testes (dois workers; com todos, o worker do SoundCase estoura 15 s), build e seis suítes Chrome. Saúde local e pública 200, anônimo 401, CSS público com Roboto e `data/*.json` intactos.
 

@@ -1,8 +1,15 @@
 import { expect, it, vi } from "vitest";
 
-const { getSnapshot, create } = vi.hoisted(() => ({ getSnapshot: vi.fn(), create: vi.fn() }));
+const { getSnapshot, getPoint, create } = vi.hoisted(() => ({
+  getSnapshot: vi.fn(),
+  getPoint: vi.fn(() => null),
+  create: vi.fn(),
+}));
 vi.mock("@/lib/server/chatRequest", () => ({ createOpenAIClient: () => ({ responses: { create } }) }));
-vi.mock("@/lib/server/weather", () => ({ getWeatherSnapshot: getSnapshot }));
+vi.mock("@/lib/server/weather", () => ({
+  getWeatherSnapshot: getSnapshot,
+  getWeatherSnapshotPoint: getPoint,
+}));
 import { POST } from "./route";
 
 it("entrega ao Sol o intervalo local, milímetros e probabilidade independentes", async () => {

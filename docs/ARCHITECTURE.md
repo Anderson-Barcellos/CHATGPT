@@ -30,6 +30,12 @@ Browser/PWA
 
 ## Entrada e Shell
 
+### Onda Orgânica O(1) e Performance no Refazer — 18/12/2026
+
+`WordWaveMarkdown` agora particiona o Markdown em blocos top-level estáveis + bloco ativo (`lib/chat/markdownBlockSplitter.ts`), memoizando blocos fechados (`StableWaveBlock`) e aplicando auto-fechamento inline (`remendInlineMarkdown`) no bloco aberto para eliminar piscadas de `**`, `` ` `` e `$`. O relógio da onda migrou para `WaveStore` (`lib/chat/waveStore.ts`), assinado por intervalo `[start, end)` via `useSyncExternalStore`, zerando re-renders em parágrafos já revelados. Blocos de código com linguagem usam preview monospace leve durante o stream e promovem ao `CodeBlock` (Prism/Mermaid) ao fechar. A revelação combina `opacity` e micro-blur (`2.5px → 0`, `cubic-bezier(0.16, 1, 0.3, 1)`), elementos estruturais entram suavemente via `cloneElement` e a `QuickActionsBar` aguarda o fim visual. O `ReasoningPanel` usa rolagem amortecida e colapso animado.
+
+No fluxo de edição/regeneração (`hooks/useChat.ts`), `sendMessage`/`editAndResend` foram estabilizados fora de `isLoading`/`isRecovering`, balões históricos não perdem `React.memo`, as buscas de memória rodam em paralelo com `Promise.all` + `AbortSignal` + cache LRU compartilhado de embeddings (`lib/server/memory/embeddingCache.ts`) e o estado `regeneratingMessageId` fornece feedback imediato preservando o rollback completo. No servidor, `jsonFileStore.ts` usa cache em memória validado por `stat(mtimeMs, size)` e escrita compacta para `conversations.json`, com índice `Map<id, Conversation>` em `app/api/conversations/data.ts` e projeção leve `?summary=1`.
+
 ### Onda de palavras — 16/12/2026
 
 O balão de texto do assistente no chat usa `WordWaveMarkdown`, com a mesma chave `message.id`. A máquina de streaming e o salvamento continuam trabalhando com o texto recebido. A apresentação guarda apenas a posição de leitura. Durante a geração, a última palavra aguarda o delimitador. O fim do fluxo libera também o fragmento final. O Studio continua usando `StreamingMarkdown` e o cursor original.

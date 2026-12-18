@@ -9,6 +9,7 @@ import type { Conversation, Message } from "@/types";
 interface ChatCanvasV2Props {
   messages: Message[];
   isLoading: boolean;
+  regeneratingMessageId?: string | null;
   editAndResend: (messageId: string, newContent: string) => Promise<void | boolean>;
   deleteMessage: (messageId: string) => Promise<void>;
   recentConversations: Pick<Conversation, "id" | "title" | "updatedAt">[];
@@ -20,6 +21,7 @@ interface ChatCanvasV2Props {
 export function ChatCanvasV2({
   messages,
   isLoading,
+  regeneratingMessageId = null,
   editAndResend,
   deleteMessage,
   recentConversations,
@@ -36,6 +38,7 @@ export function ChatCanvasV2({
       <ChatContainer
         messages={messages}
         isLoading={isLoading}
+        regeneratingMessageId={regeneratingMessageId}
         editAndResend={editAndResend}
         deleteMessage={deleteMessage}
         recentConversations={recentConversations}

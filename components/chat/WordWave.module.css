@@ -1,14 +1,92 @@
 .word {
-  animation: reveal ease-out both;
+  display: inline;
+  animation: reveal cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: opacity, filter;
+}
+
+.groupReveal {
+  animation: groupIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.codeStream {
+  margin: 0.75rem 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+  border: 1px solid rgb(39 39 42);
+  background: rgb(9 9 11);
+}
+
+.codeStreamHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgb(39 39 42);
+  background: rgb(24 24 27);
+  padding: 0.375rem 1rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: rgb(161 161 170);
+}
+
+.codeStreamPre {
+  margin: 0;
+  padding: 1rem;
+  overflow-x: auto;
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+  font-size: 0.75rem;
+  line-height: 1.6;
+  color: rgb(228 228 231);
+  background: transparent;
+}
+
+.codeStreamLine {
+  display: block;
+  min-height: 1.2em;
+  animation: codeLineIn 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @keyframes reveal {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+    filter: blur(2.5px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes groupIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes codeLineIn {
+  from {
+    opacity: 0;
+    filter: blur(1.5px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .word {
+  .word,
+  .groupReveal,
+  .codeStreamLine {
     animation: none;
+    filter: none;
+    transform: none;
+    will-change: auto;
   }
 }

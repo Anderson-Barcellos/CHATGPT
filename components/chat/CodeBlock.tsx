@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { memo, useState, useCallback } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { oneDark } from "react-syntax-highlighter/dist/esm/styles/prism";
 import { Button } from "@/components/ui/button";
@@ -16,7 +16,7 @@ interface CodeBlockProps {
   className?: string;
 }
 
-export function CodeBlock({
+export const CodeBlock = memo(function CodeBlock({
   language,
   value,
   showLineNumbers = false,
@@ -90,4 +90,4 @@ export function CodeBlock({
       </SyntaxHighlighter>}
     </div>
   );
-}
+});

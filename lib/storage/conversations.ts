@@ -26,7 +26,7 @@ async function assertOk(res: Response): Promise<void> {
 }
 
 export async function listConversations(): Promise<Conversation[]> {
-  const res = await fetch(BASE(), { cache: "no-store" });
+  const res = await fetch(`${BASE()}?summary=1`, { cache: "no-store" });
   await assertOk(res);
 
   const data = await safeJson(res);

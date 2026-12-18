@@ -65,7 +65,8 @@ export function GauchoChatShellV2() {
   const isStreaming = useChatStore((state) => state.isStreaming);
   const setActiveConversationId = useChatStore((state) => state.setActiveConversationId);
   const { conversations, createConversation } = useConversations();
-  const { parameters, chatModelCatalog } = useSettingsStore();
+  const parameters = useSettingsStore((state) => state.parameters);
+  const chatModelCatalog = useSettingsStore((state) => state.chatModelCatalog);
   useChatModelCatalog();
   const contextPanelOpen = useUIStore((state) => state.contextPanelOpen);
   const setContextPanelOpen = useUIStore((state) => state.setContextPanelOpen);
@@ -79,6 +80,7 @@ export function GauchoChatShellV2() {
   const {
     messages: chatMessages,
     isLoading: isChatLoading,
+    regeneratingMessageId,
     error: composerError,
     recoveryError,
     isRecovering,
@@ -209,6 +211,7 @@ export function GauchoChatShellV2() {
               <ChatCanvasV2
                 messages={chatMessages}
                 isLoading={isChatLoading}
+                regeneratingMessageId={regeneratingMessageId}
                 editAndResend={editAndResend}
                 deleteMessage={deleteMessage}
                 recentConversations={recentConversations}

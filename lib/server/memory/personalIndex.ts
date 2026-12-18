@@ -2,6 +2,7 @@ import "server-only";
 import path from "path";
 import * as lancedb from "@lancedb/lancedb";
 import { createOpenAIClient } from "@/lib/server/chatRequest";
+import { getCachedQueryEmbedding } from "./embeddingCache";
 import { digest, readPersonalSources, type PersonalSource } from "./personalSources";
 
 const TABLE = "personal_chunks";
@@ -16,7 +17,22 @@ export function personalChunks(sources: PersonalSource[]): PersonalChunk[] {
     return chunks;
   });
 }
-async function connect() { return lancedb.connect(path.join(process.cwd(), "data", "memory-index")); }
+
+const lancedbHost = globalThis as typeof globalThis & {
+  __gauchoPersonalLanceDb?: Promise<lancedb.Connection>;
+};
+
+async function connect() {
+  if (!lancedbHost.__gauchoPersonalLanceDb) {
+    lancedbHost.__gauchoPersonalLanceDb = lancedb
+      .connect(path.join(process.cwd(), "data", "memory-index"))
+      .catch((error) => {
+        lancedbHost.__gauchoPersonalLanceDb = undefined;
+        throw error;
+      });
+  }
+  return lancedbHost.__gauchoPersonalLanceDb;
+}
 
 export async function rebuildPersonalIndex(sources: PersonalSource[]) {
   const chunks = personalChunks(sources);
@@ -46,21 +62,21 @@ function lexicalSearch(query: string, sources: PersonalSource[]) {
 
 export async function searchPersonalSources(query: string, limit = 3) {
   if (!query.trim()) return [];
-  const initial = await readPersonalSources();
-  let candidates = lexicalSearch(query, initial.sources);
+  const current = await readPersonalSources();
+  let candidates = lexicalSearch(query, current.sources);
   try {
-    const client = createOpenAIClient();
     const db = await connect();
-    if (client && (await db.tableNames()).includes(TABLE)) {
-      const embedding = await client.embeddings.create({ model: EMBEDDING_MODEL, input: query }, { timeout: 8000, maxRetries: 0 });
-      const table = await db.openTable(TABLE);
-      const rows = await table.vectorSearch(embedding.data[0].embedding).distanceType("cosine").limit(6).toArray();
-      candidates = [...rows.filter(row => typeof row._distance === "number" && row._distance <= 0.55).map(row => ({
-        sourceId: String(row.sourceId), sourceHash: String(row.sourceHash), offset: Number(row.offset), text: String(row.text),
-      })), ...candidates];
+    if ((await db.tableNames()).includes(TABLE)) {
+      const vector = await getCachedQueryEmbedding(query, { timeoutMs: 8000 });
+      if (vector) {
+        const table = await db.openTable(TABLE);
+        const rows = await table.vectorSearch(vector).distanceType("cosine").limit(6).toArray();
+        candidates = [...rows.filter(row => typeof row._distance === "number" && row._distance <= 0.55).map(row => ({
+          sourceId: String(row.sourceId), sourceHash: String(row.sourceHash), offset: Number(row.offset), text: String(row.text),
+        })), ...candidates];
+      }
     }
   } catch { /* Current-source lexical retrieval remains available without embeddings. */ }
-  const current = await readPersonalSources();
   const valid = validatePersonalChunks(candidates, current.sources);
   const seen = new Set<string>();
   return valid.filter(chunk => {

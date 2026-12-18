@@ -4,14 +4,57 @@ import path from "path";
 const DATA_DIR = path.join(process.cwd(), "data");
 const lockChains = new Map<string, Promise<void>>();
 
+interface CachedDataFile {
+  mtimeMs: number;
+  size: number;
+  value: unknown;
+}
+
+const globalCacheHost = globalThis as typeof globalThis & {
+  __gauchoJsonFileCache?: Map<string, CachedDataFile>;
+};
+const fileCache = (globalCacheHost.__gauchoJsonFileCache ??= new Map<
+  string,
+  CachedDataFile
+>());
+
 function resolveDataFile(fileName: string): string {
   return path.join(DATA_DIR, fileName);
 }
 
-async function writeFileAtomic<T>(filePath: string, value: T): Promise<void> {
+export interface WriteDataFileOptions {
+  compact?: boolean;
+}
+
+async function writeFileAtomic<T>(
+  filePath: string,
+  value: T,
+  options: WriteDataFileOptions = {}
+): Promise<void> {
   const tmpPath = `${filePath}.tmp`;
-  await fs.writeFile(tmpPath, JSON.stringify(value, null, 2), "utf-8");
+  const serialized = options.compact
+    ? JSON.stringify(value)
+    : JSON.stringify(value, null, 2);
+  await fs.writeFile(tmpPath, serialized, "utf-8");
   await fs.rename(tmpPath, filePath);
+  try {
+    const stat = await fs.stat(filePath);
+    fileCache.set(filePath, {
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      value,
+    });
+  } catch {
+    fileCache.delete(filePath);
+  }
+}
+
+export function invalidateDataFileCache(fileName?: string): void {
+  if (!fileName) {
+    fileCache.clear();
+    return;
+  }
+  fileCache.delete(resolveDataFile(fileName));
 }
 
 async function ensureDataFile<T>(filePath: string, defaultValue: T): Promise<void> {
@@ -44,20 +87,37 @@ export async function readDataFile<T>(fileName: string, defaultValue: T): Promis
   const filePath = resolveDataFile(fileName);
   await ensureDataFile(filePath, defaultValue);
 
+  const stat = await fs.stat(filePath);
+  const cached = fileCache.get(filePath);
+  if (cached && cached.mtimeMs === stat.mtimeMs && cached.size === stat.size) {
+    return cached.value as T;
+  }
+
   const raw = await fs.readFile(filePath, "utf-8");
 
   try {
-    return JSON.parse(raw) as T;
+    const parsed = JSON.parse(raw) as T;
+    fileCache.set(filePath, {
+      mtimeMs: stat.mtimeMs,
+      size: stat.size,
+      value: parsed,
+    });
+    return parsed;
   } catch {
+    fileCache.delete(filePath);
     await preserveCorruptFile(filePath);
     return defaultValue;
   }
 }
 
-export async function writeDataFile<T>(fileName: string, value: T): Promise<void> {
+export async function writeDataFile<T>(
+  fileName: string,
+  value: T,
+  options?: WriteDataFileOptions
+): Promise<void> {
   const filePath = resolveDataFile(fileName);
   await fs.mkdir(DATA_DIR, { recursive: true });
-  await writeFileAtomic(filePath, value);
+  await writeFileAtomic(filePath, value, options);
 }
 
 export async function withDataFileLock<T>(

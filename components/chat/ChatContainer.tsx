@@ -21,6 +21,7 @@ import {
   ChevronRight,
   ImageIcon,
   CircleHelp,
+  LoaderCircle,
 } from "lucide-react";
 import { GPTLogo } from "@/components/ui/gpt-logo";
 import {
@@ -260,6 +261,7 @@ function WelcomeScreen({
 interface ChatContainerProps {
   messages: Message[];
   isLoading: boolean;
+  regeneratingMessageId?: string | null;
   editAndResend: (messageId: string, newContent: string) => Promise<void | boolean>;
   deleteMessage: (messageId: string) => Promise<void>;
   recentConversations: Pick<Conversation, "id" | "title" | "updatedAt">[];
@@ -290,6 +292,7 @@ function getLatestMessageMarker(message: Message | undefined): string {
 export function ChatContainer({
   messages,
   isLoading,
+  regeneratingMessageId = null,
   editAndResend,
   deleteMessage,
   recentConversations,
@@ -302,14 +305,23 @@ export function ChatContainer({
     const model = getChatModel(parameters.model, chatModelCatalog);
     return model?.provider !== "anthropic" && model?.supportsResponsesTools !== false;
   });
+  const messagesRef = useRef(messages);
+  useEffect(() => {
+    messagesRef.current = messages;
+  }, [messages]);
+  const isLoadingRef = useRef(isLoading);
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
   const regenerateLastMessage = useCallback(() => {
-    const lastAssistantIdx = [...messages].reverse().findIndex((m) => m.role === "assistant");
+    const list = messagesRef.current;
+    const lastAssistantIdx = [...list].reverse().findIndex((m) => m.role === "assistant");
     if (lastAssistantIdx === -1) return;
-    const beforeAssistant = messages.slice(0, messages.length - 1 - lastAssistantIdx);
+    const beforeAssistant = list.slice(0, list.length - 1 - lastAssistantIdx);
     const lastUserMsg = [...beforeAssistant].reverse().find((m) => m.role === "user");
     if (!lastUserMsg?.content?.trim()) return;
     void editAndResend(lastUserMsg.id, lastUserMsg.content);
-  }, [messages, editAndResend]);
+  }, [editAndResend]);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const isTrackingBottomRef = useRef(true);
@@ -334,12 +346,35 @@ export function ChatContainer({
   }, []);
 
   const scrollToBottom = useCallback(
-    (behavior: ScrollBehavior = "auto") => {
+    (behavior: ScrollBehavior | "damped" = "auto") => {
       const container = getViewport();
       if (!container) return;
 
       if (scrollFrameRef.current !== null) {
         cancelAnimationFrame(scrollFrameRef.current);
+      }
+
+      if (behavior === "damped") {
+        const step = () => {
+          if (
+            !isTrackingBottomRef.current ||
+            container.querySelector(".gc-message-editor")
+          ) {
+            scrollFrameRef.current = null;
+            return;
+          }
+          const target = Math.max(0, container.scrollHeight - container.clientHeight);
+          const diff = target - container.scrollTop;
+          if (Math.abs(diff) <= 1.5) {
+            container.scrollTop = container.scrollHeight;
+            scrollFrameRef.current = null;
+            return;
+          }
+          container.scrollTop += diff * 0.28;
+          scrollFrameRef.current = window.requestAnimationFrame(step);
+        };
+        scrollFrameRef.current = window.requestAnimationFrame(step);
+        return;
       }
 
       scrollFrameRef.current = window.requestAnimationFrame(() => {
@@ -369,19 +404,21 @@ export function ChatContainer({
 
     const snapshot = deriveScrollState({
       distanceFromBottom: getDistanceFromBottom(container),
-      hasMessages: messages.length > 0,
+      hasMessages: messagesRef.current.length > 0,
       isTrackingBottom: isTrackingBottomRef.current,
       initialLoadComplete: initialLoadCompleteRef.current,
     });
 
     if (snapshot.mode === "reading-history") {
       isTrackingBottomRef.current = false;
+      container.style.overflowAnchor = "";
       if (pendingUnreadRef.current) {
         pendingUnreadRef.current = false;
         setHasUnreadUpdates(true);
       }
     } else if (snapshot.isNearBottom) {
       isTrackingBottomRef.current = true;
+      container.style.overflowAnchor = "none";
       queueUnreadReset();
       pendingUnreadRef.current = false;
     }
@@ -391,7 +428,7 @@ export function ChatContainer({
         ? current
         : snapshot.shouldShowScrollButton
     );
-  }, [getViewport, messages.length, queueUnreadReset]);
+  }, [getViewport, queueUnreadReset]);
 
   const scheduleScrollStateSync = useCallback(() => {
     if (syncFrameRef.current !== null) {
@@ -420,6 +457,19 @@ export function ChatContainer({
     scheduleScrollStateSync();
 
     let previousTop = container.scrollTop;
+    const cancelSmoothTracking = () => {
+      if (scrollFrameRef.current !== null) {
+        cancelAnimationFrame(scrollFrameRef.current);
+        scrollFrameRef.current = null;
+      }
+    };
+    const handleWheel = (event: WheelEvent) => {
+      if (event.deltaY < 0) {
+        isTrackingBottomRef.current = false;
+        container.style.overflowAnchor = "";
+        cancelSmoothTracking();
+      }
+    };
     const handleScroll = () => {
       // A fila visual pode continuar aumentando o balão depois do fim do
       // stream. Subir no histórico tem prioridade sobre o próximo resize.
@@ -427,16 +477,20 @@ export function ChatContainer({
       previousTop = container.scrollTop;
       if (movedUp && getDistanceFromBottom(container) > AUTO_SCROLL_THRESHOLD) {
         isTrackingBottomRef.current = false;
-        if (scrollFrameRef.current !== null) {
-          cancelAnimationFrame(scrollFrameRef.current);
-          scrollFrameRef.current = null;
-        }
+        container.style.overflowAnchor = "";
+        cancelSmoothTracking();
       }
       syncScrollState();
     };
     container.addEventListener("scroll", handleScroll, { passive: true });
+    container.addEventListener("wheel", handleWheel, { passive: true });
+    container.addEventListener("touchstart", cancelSmoothTracking, { passive: true });
 
-    return () => container.removeEventListener("scroll", handleScroll);
+    return () => {
+      container.removeEventListener("scroll", handleScroll);
+      container.removeEventListener("wheel", handleWheel);
+      container.removeEventListener("touchstart", cancelSmoothTracking);
+    };
   }, [getViewport, scheduleScrollStateSync, syncScrollState]);
 
   useEffect(() => {
@@ -505,7 +559,7 @@ export function ChatContainer({
     if (!content) return;
 
     const observer = new ResizeObserver(() => {
-      if (messages.length === 0) {
+      if (messagesRef.current.length === 0) {
         syncScrollState();
         return;
       }
@@ -522,7 +576,9 @@ export function ChatContainer({
           isNearBottom,
         })
       ) {
-        scrollToBottom("auto");
+        const isStreamingVisually =
+          isLoadingRef.current || Boolean(content.querySelector("[data-streaming]"));
+        scrollToBottom(isStreamingVisually ? "damped" : "auto");
       } else {
         syncScrollState();
       }
@@ -530,7 +586,7 @@ export function ChatContainer({
 
     observer.observe(content);
     return () => observer.disconnect();
-  }, [getViewport, messages.length, scrollToBottom, syncScrollState]);
+  }, [getViewport, scrollToBottom, syncScrollState]);
 
   useEffect(() => {
     return () => {
@@ -585,7 +641,6 @@ export function ChatContainer({
                     key={getChatMessageRenderKey(message)}
                     message={message}
                     onEdit={editAndResend}
-                    editDisabled={isLoading}
                     onDelete={deleteMessage}
                     onRegenerate={isLastAssistant ? regenerateLastMessage : undefined}
                   />
@@ -594,7 +649,19 @@ export function ChatContainer({
             </AnimatePresence>
           )}
 
+          {regeneratingMessageId && (
+            <div
+              role="status"
+              aria-live="polite"
+              className="gc-refined-soft-surface inline-flex w-fit items-center gap-2 self-start rounded-full border border-primary/25 px-3.5 py-1.5 text-xs font-medium text-primary animate-in fade-in slide-in-from-bottom-1 duration-150"
+            >
+              <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
+              <span>Refazendo resposta… histórico anterior protegido</span>
+            </div>
+          )}
+
           {isLoading &&
+            !regeneratingMessageId &&
             !(
               messages.at(-1)?.role === "assistant" &&
               (messages.at(-1)?.streamStatus === "streaming" ||

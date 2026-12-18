@@ -4,6 +4,7 @@ import path from "path";
 import * as lancedb from "@lancedb/lancedb";
 import type { Conversation, RetrievedMemoryContext } from "@/types";
 import { createOpenAIClient } from "@/lib/server/chatRequest";
+import { getCachedQueryEmbedding } from "@/lib/server/memory/embeddingCache";
 import {
   chunkConversation,
   getConversationContentHash,
@@ -209,7 +210,10 @@ export async function searchMemoryContext(
   const table = await getChunksTable();
   if (!table) return [];
 
-  const [queryVector] = await createEmbedding(trimmed);
+  const queryVector = await getCachedQueryEmbedding(trimmed);
+  if (!queryVector) {
+    throw new Error("OPENAI_API_KEY nao configurada no servidor.");
+  }
   let search = table.vectorSearch(queryVector);
 
   if (options.excludeConversationId) {

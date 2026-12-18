@@ -14,11 +14,32 @@ export function ReasoningRollingWindow({
   isNormalized = false,
 }: ReasoningRollingWindowProps) {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<number | null>(null);
 
   useEffect(() => {
     const node = scrollerRef.current;
     if (!node) return;
-    node.scrollTop = node.scrollHeight;
+    if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+
+    const step = () => {
+      const target = Math.max(0, node.scrollHeight - node.clientHeight);
+      const diff = target - node.scrollTop;
+      if (Math.abs(diff) <= 1.5) {
+        node.scrollTop = node.scrollHeight;
+        frameRef.current = null;
+        return;
+      }
+      node.scrollTop += diff * 0.25;
+      frameRef.current = window.requestAnimationFrame(step);
+    };
+    frameRef.current = window.requestAnimationFrame(step);
+
+    return () => {
+      if (frameRef.current !== null) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = null;
+      }
+    };
   }, [content]);
 
   return (

@@ -53,7 +53,7 @@ import {
   QUIZ_FORCED_REASONING_EFFORT,
 } from "@/lib/artifacts/quizArtifacts";
 
-const STREAM_AUTO_SAVE_INTERVAL_MS = 2000;
+const STREAM_AUTO_SAVE_INTERVAL_MS = 5000;
 const BACKGROUND_POLL_INTERVAL_MS = 5000;
 
 function isPendingBackgroundMessage(message: Message): boolean {
@@ -145,9 +145,23 @@ async function persistConversationSnapshot(
     await withConversationPersistenceRetry(() =>
       saveConversationMessagesAndTitle(conversationId, messagesForStorage, title)
     );
+    queryClient.setQueryData(
+      conversationKeys.detail(conversationId),
+      (previous: import("@/types").Conversation | undefined) =>
+        previous
+          ? { ...previous, title, messages: messagesForStorage, updatedAt: new Date() }
+          : undefined
+    );
   } else {
     await withConversationPersistenceRetry(() =>
       saveConversationMessages(conversationId, messagesForStorage)
+    );
+    queryClient.setQueryData(
+      conversationKeys.detail(conversationId),
+      (previous: import("@/types").Conversation | undefined) =>
+        previous
+          ? { ...previous, messages: messagesForStorage, updatedAt: new Date() }
+          : undefined
     );
   }
 
@@ -183,24 +197,33 @@ async function persistConversationSnapshotSafely(
 
 export function useChat() {
   const queryClient = useQueryClient();
-  const { imageQuality, imageSize } = useUIStore();
-  const {
-    messages,
-    setMessages,
-    setIsStreaming,
-    updateMessage,
-    deleteMessagePair,
-    activeConversationId,
-    setActiveConversationId,
-  } = useChatStore();
-  const { parameters, chatModelCatalog } = useSettingsStore();
+  const imageQuality = useUIStore((state) => state.imageQuality);
+  const imageSize = useUIStore((state) => state.imageSize);
+  const messages = useChatStore((state) => state.messages);
+  const setMessages = useChatStore((state) => state.setMessages);
+  const setIsStreaming = useChatStore((state) => state.setIsStreaming);
+  const updateMessage = useChatStore((state) => state.updateMessage);
+  const deleteMessagePair = useChatStore((state) => state.deleteMessagePair);
+  const activeConversationId = useChatStore((state) => state.activeConversationId);
+  const setActiveConversationId = useChatStore((state) => state.setActiveConversationId);
+  const parameters = useSettingsStore((state) => state.parameters);
+  const chatModelCatalog = useSettingsStore((state) => state.chatModelCatalog);
   const { contextAboutUser, responsePreferences, customSystemInstructions, getPersonalDraft } = useCustomInstructions();
   const { memories } = useMemories();
   const [isLoading, setIsLoading] = useState(false);
+  const [regeneratingMessageId, setRegeneratingMessageId] = useState<string | null>(null);
   const [composerError, setComposerError] = useState<string | null>(null);
   const [recoveryError, setRecoveryError] = useState<string | null>(null);
   const [isRecovering, setIsRecovering] = useState(true);
   const [conversationLoadNonce, setConversationLoadNonce] = useState(0);
+  const isLoadingRef = useRef(isLoading);
+  const isRecoveringRef = useRef(isRecovering);
+  useEffect(() => {
+    isLoadingRef.current = isLoading;
+  }, [isLoading]);
+  useEffect(() => {
+    isRecoveringRef.current = isRecovering;
+  }, [isRecovering]);
   const abortControllerRef = useRef<AbortController | null>(null);
   // Uma edição em andamento é provisória. Não publicar esse recorte no pagehide.
   const pendingEditRef = useRef<string | null>(null);
@@ -408,16 +431,35 @@ export function useChat() {
     if (!activeConversationId) return;
 
     let isCurrent = true;
+    const cached = queryClient.getQueryData<import("@/types").Conversation>(
+      conversationKeys.detail(activeConversationId)
+    );
+    const hasCachedMessages = Boolean(cached && Array.isArray(cached.messages));
+
     const recoveryTimer = window.setTimeout(() => {
       if (!isCurrent) return;
-      setIsRecovering(true);
       setRecoveryError(null);
       setComposerError(null);
-      setMessages([]);
+
+      if (hasCachedMessages && cached) {
+        const cachedNormalized = normalizeStreamingMessages(cached.messages);
+        setMessages(cachedNormalized);
+        setIsRecovering(false);
+      } else {
+        setIsRecovering(true);
+        setMessages([]);
+      }
 
       getConversation(activeConversationId)
         .then((conversation) => {
           if (!isCurrent) return;
+
+          if (conversation) {
+            queryClient.setQueryData(
+              conversationKeys.detail(activeConversationId),
+              conversation
+            );
+          }
 
           if (conversation?.messages?.length) {
             const normalized = normalizeStreamingMessages(conversation.messages);
@@ -449,14 +491,18 @@ export function useChat() {
             if (normalized.some(isPendingBackgroundMessage)) {
               void reconcileBackgroundJobs();
             }
+          } else if (hasCachedMessages) {
+            setMessages([]);
           }
           setIsRecovering(false);
         })
         .catch((err) => {
           if (!isCurrent) return;
           console.error("[useChat] Erro ao carregar conversa:", err);
-          setMessages([]);
-          setRecoveryError("Nao consegui carregar esta conversa agora.");
+          if (!hasCachedMessages) {
+            setMessages([]);
+            setRecoveryError("Nao consegui carregar esta conversa agora.");
+          }
           setIsRecovering(false);
         });
     }, 0);
@@ -465,7 +511,7 @@ export function useChat() {
       isCurrent = false;
       window.clearTimeout(recoveryTimer);
     };
-  }, [activeConversationId, conversationLoadNonce, reconcileBackgroundJobs, setMessages]);
+  }, [activeConversationId, conversationLoadNonce, queryClient, reconcileBackgroundJobs, setMessages]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -548,7 +594,7 @@ export function useChat() {
       const responseMode = options.responseMode ?? "default";
       const hasAttachments = (options.attachments?.length ?? 0) > 0;
       if (!content.trim() && !hasAttachments) return false;
-      if (isLoading || isRecovering || useChatStore.getState().isStreaming) return false;
+      if (isLoadingRef.current || isRecoveringRef.current || useChatStore.getState().isStreaming) return false;
 
       if (useSettingsStore.getState().pendingModelId) {
         setComposerError("O modelo salvo ainda está carregando. Aguarde ou escolha um modelo no seletor.");
@@ -566,8 +612,12 @@ export function useChat() {
         : original.findIndex(message => message.id === replaceId && message.role === "user");
       if (cut < 0) return false;
       const editing = replaceId !== undefined;
-      if (editing) pendingEditRef.current = activeConversationId;
+      if (editing) {
+        pendingEditRef.current = activeConversationId;
+        setRegeneratingMessageId(replaceId);
+      }
 
+      isLoadingRef.current = true;
       setIsLoading(true);
       setIsStreaming(true);
       setComposerError(null);
@@ -669,21 +719,26 @@ export function useChat() {
             console.warn("[useChat] Falha em flush imediato pré-stream (segue mesmo assim):", err);
           }
         }
-        const retrievedContext = await searchMemoryContext({
-          query: content,
-          excludeConversationId: activeConversationId,
-          topK: 4,
-        }).catch((error) => {
-          console.warn("[useChat] Falha ao recuperar contexto de memoria:", error);
-          return [];
-        });
-
-        const personalResponse = await fetch(apiUrl("/api/memory/personal"), {
-          method: "POST", headers: { "Content-Type": "application/json" },
-          // Retrieval uses an excerpt; the full message remains in the model input.
-          body: JSON.stringify({ query: content.slice(0, 6000), draft: getPersonalDraft() }),
-          signal: abortController.signal,
-        });
+        const [retrievedContext, personalResponse] = await Promise.all([
+          searchMemoryContext(
+            {
+              query: content,
+              excludeConversationId: activeConversationId,
+              topK: 4,
+            },
+            { signal: abortController.signal }
+          ).catch((error) => {
+            if (abortController.signal.aborted) throw error;
+            console.warn("[useChat] Falha ao recuperar contexto de memoria:", error);
+            return [];
+          }),
+          fetch(apiUrl("/api/memory/personal"), {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            // Retrieval uses an excerpt; the full message remains in the model input.
+            body: JSON.stringify({ query: content.slice(0, 6000), draft: getPersonalDraft() }),
+            signal: abortController.signal,
+          }),
+        ]);
         if (!personalResponse.ok) throw new Error("Não consegui consultar o contexto pessoal atual. Tenta enviar novamente.");
         const personal = await personalResponse.json() as {
           personalText: string;
@@ -807,7 +862,10 @@ export function useChat() {
 
         let accumulated = "";
         abortController.signal.throwIfAborted();
-        if (editing) setMessages(nextMessages);
+        if (editing) {
+          setMessages(nextMessages);
+          setRegeneratingMessageId(null);
+        }
 
         if (responseMode === "quiz") {
           const payload = (await response.json()) as { output_text?: string };
@@ -995,9 +1053,11 @@ export function useChat() {
         // nem as flags do envio novo (B1).
         if (abortControllerRef.current === abortController) {
           pendingEditRef.current = null;
+          setRegeneratingMessageId(null);
           const hasPendingBackground = useChatStore
             .getState()
             .messages.some(isPendingBackgroundMessage);
+          isLoadingRef.current = hasPendingBackground;
           setIsLoading(hasPendingBackground);
           setIsStreaming(hasPendingBackground);
           abortControllerRef.current = null;
@@ -1009,12 +1069,10 @@ export function useChat() {
     [
       activeConversationId,
       setMessages,
-      isRecovering,
       applyServerMessagePatch,
       contextAboutUser,
       getPersonalDraft,
       customSystemInstructions,
-      isLoading,
       memories,
       chatModelCatalog,
       parameters.maxOutputTokens,
@@ -1116,6 +1174,7 @@ export function useChat() {
   return {
     messages,
     isLoading,
+    regeneratingMessageId,
     error: composerError,
     recoveryError,
     isRecovering,

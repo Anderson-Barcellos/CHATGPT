@@ -161,6 +161,10 @@ export interface Conversation {
   id: string;
   title: string;
   messages: Message[];
+  /** Prévia curta da última mensagem relevante (populada em listagens ?summary=1). */
+  preview?: string;
+  /** Contagem de mensagens na conversa (populada em listagens ?summary=1). */
+  messageCount?: number;
   workspace?: ConversationWorkspace;
   lifecycle?: "active" | "archived";
   archivedAt?: Date;

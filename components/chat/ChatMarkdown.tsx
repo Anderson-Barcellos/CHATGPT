@@ -1,5 +1,6 @@
 "use client";
 
+import { memo, useMemo } from "react";
 import ReactMarkdown from "react-markdown";
 import { normalizeChatMarkdown } from "@/lib/formatting/chatMarkdown";
 import { cn } from "@/lib/utils";
@@ -13,14 +14,22 @@ interface ChatMarkdownProps {
   content: string;
   className?: string;
   isNormalized?: boolean;
+  skipCitationClean?: boolean;
 }
 
-export function ChatMarkdown({
+export const ChatMarkdown = memo(function ChatMarkdown({
   content,
   className,
   isNormalized = false,
+  skipCitationClean = false,
 }: ChatMarkdownProps) {
-  const normalizedContent = isNormalized ? content : normalizeChatMarkdown(content);
+  const normalizedContent = useMemo(
+    () =>
+      isNormalized
+        ? content
+        : normalizeChatMarkdown(content, { skipCitationClean }),
+    [content, isNormalized, skipCitationClean]
+  );
 
   return (
     <div
@@ -39,4 +48,4 @@ export function ChatMarkdown({
       </ReactMarkdown>
     </div>
   );
-}
+});

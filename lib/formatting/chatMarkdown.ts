@@ -25,10 +25,15 @@ function normalizeMarkdownSegment(content: string): string {
     .join("\n");
 }
 
-export function normalizeChatMarkdown(content: string): string {
+export function normalizeChatMarkdown(
+  content: string,
+  options?: { skipCitationClean?: boolean }
+): string {
   if (!content) return "";
 
-  const withoutCitations = cleanCitationMarkers(content);
+  const withoutCitations = options?.skipCitationClean
+    ? content
+    : cleanCitationMarkers(content);
   const segments = withoutCitations.split(/(```[\s\S]*?```)/g);
   const normalized = segments
     .map((segment) =>

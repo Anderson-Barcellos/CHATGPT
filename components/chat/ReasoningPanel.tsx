@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/collapsible";
 import { ChatMarkdown } from "@/components/chat/ChatMarkdown";
 import { ReasoningRollingWindow } from "@/components/chat/ReasoningRollingWindow";
+import reasoningStyles from "@/components/chat/ReasoningRollingWindow.module.css";
 import { normalizeChatMarkdown } from "@/lib/formatting/chatMarkdown";
 import { cn } from "@/lib/utils";
 
@@ -149,7 +150,7 @@ export function ReasoningPanel({ message }: ReasoningPanelProps) {
           <ChevronDown className="h-3 w-3 text-foreground/40 transition-transform duration-200 group-data-[state=open]:rotate-180" />
         </button>
       </CollapsibleTrigger>
-      <CollapsibleContent className="mt-1.5 md:mt-2">
+      <CollapsibleContent className={cn("mt-1.5 md:mt-2", reasoningStyles.collapsible)}>
         {isThinking ? (
           thinkingContent.length > 0 ? (
             <ReasoningRollingWindow content={thinkingContent} isNormalized />

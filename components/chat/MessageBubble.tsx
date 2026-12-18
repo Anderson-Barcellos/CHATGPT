@@ -22,6 +22,7 @@ import { QuickActionsBar } from "@/components/chat/QuickActionsBar";
 import { useNotes } from "@/hooks/useNotes";
 import { StickyNote } from "lucide-react";
 import { useUIStore } from "@/stores/uiStore";
+import { useChatStore } from "@/stores/chatStore";
 import { useMessageLongPress } from "@/hooks/useMessageLongPress";
 import { getChatModel, inferChatModelProvider, type ChatModelProvider } from "@/lib/models/chatModelCatalog";
 
@@ -89,6 +90,14 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
   const editPanelRef = useRef<HTMLDivElement>(null);
   const [editPending, setEditPending] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
+  const [isVisuallyStreaming, setIsVisuallyStreaming] = useState(
+    message.role === "assistant" && message.streamStatus === "streaming"
+  );
+  const handleVisualStreamingChange = useCallback((active: boolean) => {
+    setIsVisuallyStreaming(active);
+  }, []);
+  const liveEditDisabled = useChatStore((state) => (isEditing ? state.isStreaming : false));
+  const effectiveEditDisabled = editDisabled || liveEditDisabled;
   const openMenu = useCallback(() => {
     const bounds = menuTriggerRef.current?.getBoundingClientRect();
     const viewport = window.visualViewport;
@@ -137,7 +146,7 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
   }, [isEditing]);
 
   const handleSaveEdit = useCallback(async () => {
-    if (!editContent.trim() || !onEdit || editDisabled || editPending) return;
+    if (!editContent.trim() || !onEdit || effectiveEditDisabled || editPending) return;
     setEditPending(true);
     setEditError(null);
     try {
@@ -147,7 +156,7 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
     } catch {
       setEditError("Não consegui reenviar. Teu texto está preservado para tentar novamente.");
     } finally { setEditPending(false); }
-  }, [editContent, message.id, onEdit, editDisabled, editPending]);
+  }, [editContent, message.id, onEdit, effectiveEditDisabled, editPending]);
 
   const handleCancelEdit = useCallback(() => {
     setEditContent(message.content);
@@ -165,11 +174,7 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
 
   return (
     <motion.div
-      layout={
-        shouldReduceMotion || isMobile || message.streamStatus === "streaming"
-          ? false
-          : "position"
-      }
+      layout={false}
       initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{
@@ -294,14 +299,14 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
                 className="min-h-[var(--gc-mobile-textarea-min-height)] w-full resize-none rounded-lg bg-background/50 px-[var(--gc-mobile-textarea-px)] pb-[var(--gc-mobile-textarea-pb)] pt-[var(--gc-mobile-textarea-pt)] text-body-sm leading-relaxed text-foreground outline-none ring-1 ring-primary/30 focus:ring-primary/60 md:min-h-[40px] md:p-2 md:text-sm"
               />
               <p className="text-micro leading-relaxed text-muted-foreground/80">
-                {editDisabled ? "Aguarde a resposta terminar para reenviar. Teu texto está preservado." : "Ao salvar, o chat refaz a conversa a partir desta mensagem."}
+                {effectiveEditDisabled ? "Aguarde a resposta terminar para reenviar. Teu texto está preservado." : "Ao salvar, o chat refaz a conversa a partir desta mensagem."}
               </p>
               {editError && <p role="alert" className="text-xs text-destructive">{editError}</p>}
               <div className="flex justify-end gap-1.5">
                 <Button variant="ghost" size="sm" disabled={editPending} className="h-10 px-3 text-xs md:h-7 md:px-2" onClick={handleCancelEdit}>
                   <X className="h-3 w-3 mr-1" />Cancelar
                 </Button>
-                <Button size="sm" className="h-10 px-3 text-xs md:h-7 md:px-2" onClick={() => void handleSaveEdit()} disabled={!editContent.trim() || editDisabled || editPending}>
+                <Button size="sm" className="h-10 px-3 text-xs md:h-7 md:px-2" onClick={() => void handleSaveEdit()} disabled={!editContent.trim() || effectiveEditDisabled || editPending}>
                   <Send className="h-3 w-3 mr-1" />Enviar
                 </Button>
               </div>
@@ -323,7 +328,10 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
           ) : (
             <>
               {!message.isGeneratingImage && <ReasoningPanel message={message} />}
-              <MessageContent message={message} />
+              <MessageContent
+                message={message}
+                onVisualStreamingChange={handleVisualStreamingChange}
+              />
             </>
           )}
 
@@ -490,10 +498,12 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
         </div>
 
         {!isUser &&
+          message.streamStatus !== "streaming" &&
+          !isVisuallyStreaming &&
           (message.content ||
             (message.artifact?.kind === "document" ? message.artifact.content : "")) && (
           <div
-            className="gc-message-quick-actions gc-refined-action-surface mt-[0.46rem] rounded-2xl border px-2.5 py-2 md:mt-2 md:px-3"
+            className="gc-message-quick-actions gc-refined-action-surface mt-[0.46rem] animate-in fade-in slide-in-from-bottom-1 duration-200 rounded-2xl border px-2.5 py-2 md:mt-2 md:px-3"
           >
             <QuickActionsBar
               content={

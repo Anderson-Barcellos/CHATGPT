@@ -51,15 +51,19 @@ async function readMemoryIndexResult(res: Response): Promise<MemoryIndexResult> 
   return data;
 }
 
-export async function searchMemoryContext(input: {
-  query: string;
-  excludeConversationId?: string;
-  topK?: number;
-}): Promise<RetrievedMemoryContext[]> {
+export async function searchMemoryContext(
+  input: {
+    query: string;
+    excludeConversationId?: string;
+    topK?: number;
+  },
+  options?: { signal?: AbortSignal }
+): Promise<RetrievedMemoryContext[]> {
   const response = await fetch(apiUrl("/api/memory/search"), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
+    signal: options?.signal,
   });
 
   await assertOk(response);

@@ -98,6 +98,10 @@ function formatTimeLabel(date: Date): string {
 }
 
 function getConversationPreview(conversation: Conversation): string {
+  if (typeof conversation.preview === "string") {
+    const trimmed = conversation.preview.trim();
+    return trimmed.length > 0 ? trimmed.slice(0, 72) : "Sem mensagens ainda.";
+  }
   const latestMessage = [...conversation.messages]
     .reverse()
     .find((message) => message.content.trim().length > 0);

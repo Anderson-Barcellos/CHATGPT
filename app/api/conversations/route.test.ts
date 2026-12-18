@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 const listConversationsMock = vi.fn();
+const listConversationSummariesMock = vi.fn();
 const createConversationMock = vi.fn();
 const isAuthEnabledMock = vi.fn();
 const isAuthenticatedRequestMock = vi.fn();
 
 vi.mock("./data", () => ({
   listConversations: listConversationsMock,
+  listConversationSummaries: listConversationSummariesMock,
   createConversation: createConversationMock,
 }));
 
@@ -33,6 +35,19 @@ describe("/api/conversations route", () => {
 
     expect(response.status).toBe(200);
     expect(listConversationsMock).toHaveBeenCalledWith({ lifecycle: "archived" });
+  });
+
+  it("uses lightweight summaries when summary=1 is requested", async () => {
+    listConversationSummariesMock.mockResolvedValueOnce([]);
+    const { GET } = await import("./route");
+
+    const response = await GET(
+      new NextRequest("http://localhost/api/conversations?summary=1")
+    );
+
+    expect(response.status).toBe(200);
+    expect(listConversationSummariesMock).toHaveBeenCalledWith({ lifecycle: "active" });
+    expect(listConversationsMock).not.toHaveBeenCalled();
   });
 
   it("returns the standardized error payload when POST fails", async () => {

@@ -92,4 +92,28 @@ describe("readDataFile", () => {
     );
     expect(preserved).toBe("nem de longe json");
   });
+
+  it("reaproveita o cache em memoria quando stat nao muda e invalida em alteracao externa", async () => {
+    const fileName = "cached-file.json";
+    const filePath = path.join(dataDir, fileName);
+
+    await store.writeDataFile(fileName, { count: 1 }, { compact: true });
+    const rawCompact = await fs.readFile(filePath, "utf-8");
+    expect(rawCompact).toBe('{"count":1}');
+
+    const readSpy = vi.spyOn(fs, "readFile");
+    try {
+      const first = await store.readDataFile(fileName, { count: 0 });
+      expect(first).toEqual({ count: 1 });
+      expect(readSpy).not.toHaveBeenCalled();
+
+      // Alteração externa em disco com tamanho diferente invalida o cache.
+      await fs.writeFile(filePath, '{"count": 9999}', "utf-8");
+      const second = await store.readDataFile(fileName, { count: 0 });
+      expect(second).toEqual({ count: 9999 });
+      expect(readSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      readSpy.mockRestore();
+    }
+  });
 });

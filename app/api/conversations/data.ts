@@ -16,6 +16,9 @@ import {
 
 const FILE_NAME = "conversations.json";
 let memoryV2Database: MemoryDatabase | undefined;
+let cachedParsedRef: unknown = null;
+let cachedConversations: Conversation[] = [];
+let cachedById = new Map<string, Conversation>();
 
 function v2Enabled(): boolean {
   return process.env.MEMORY_V2_ENABLED === "true";
@@ -28,20 +31,61 @@ function v2Database(): MemoryDatabase {
   return memoryV2Database;
 }
 
+function extractConversationPreview(conversation: Conversation): string {
+  if (typeof conversation.preview === "string") return conversation.preview;
+  for (let i = conversation.messages.length - 1; i >= 0; i--) {
+    const content = conversation.messages[i]?.content;
+    if (content && content.trim().length > 0) {
+      return content.replace(/\s+/g, " ").trim().slice(0, 120);
+    }
+  }
+  return "";
+}
+
+function toConversationSummary(conversation: Conversation): Conversation {
+  return {
+    id: conversation.id,
+    title: conversation.title,
+    messages: [],
+    preview: extractConversationPreview(conversation),
+    messageCount: conversation.messageCount ?? conversation.messages.length,
+    lifecycle: conversation.lifecycle,
+    archivedAt: conversation.archivedAt,
+    createdAt: conversation.createdAt,
+    updatedAt: conversation.updatedAt,
+  };
+}
+
 async function readAll(): Promise<Conversation[]> {
   const parsed = await readDataFile(FILE_NAME, [] as unknown[]);
-  if (!Array.isArray(parsed)) return [];
+  if (!Array.isArray(parsed)) {
+    cachedParsedRef = null;
+    cachedConversations = [];
+    cachedById = new Map();
+    return [];
+  }
 
-  return parsed.map((conversation) =>
+  if (parsed === cachedParsedRef) {
+    return cachedConversations;
+  }
+
+  const deserialized = parsed.map((conversation) =>
     deserializeConversation(conversation as Conversation)
   );
+  cachedParsedRef = parsed;
+  cachedConversations = deserialized;
+  cachedById = new Map(deserialized.map((item) => [item.id, item]));
+  return deserialized;
 }
 
 async function writeAll(conversations: Conversation[]) {
-  await writeDataFile(
-    FILE_NAME,
-    conversations.map((conversation) => serializeConversation(conversation))
+  const serialized = conversations.map((conversation) =>
+    serializeConversation(conversation)
   );
+  await writeDataFile(FILE_NAME, serialized, { compact: true });
+  cachedParsedRef = serialized;
+  cachedConversations = conversations;
+  cachedById = new Map(conversations.map((item) => [item.id, item]));
 }
 
 export async function listConversations(
@@ -54,10 +98,17 @@ export async function listConversations(
   );
 }
 
+export async function listConversationSummaries(
+  options: ConversationListOptions = {}
+): Promise<Conversation[]> {
+  const conversations = await listConversations(options);
+  return conversations.map(toConversationSummary);
+}
+
 export async function getConversation(id: string): Promise<Conversation | undefined> {
   if (v2Enabled()) return getV2Conversation(v2Database(), id);
-  const conversations = await readAll();
-  return conversations.find((c) => c.id === id);
+  await readAll();
+  return cachedById.get(id);
 }
 
 export function createConversation(title?: string): Promise<Conversation> {
@@ -75,7 +126,7 @@ export function createConversation(title?: string): Promise<Conversation> {
     );
   }
   return withDataFileLock(FILE_NAME, async () => {
-    const conversations = await readAll();
+    const conversations = (await readAll()).slice();
     const now = new Date().toISOString();
     const conv: Conversation = {
       id: crypto.randomUUID(),
@@ -105,7 +156,7 @@ export function updateConversation(
     );
   }
   return withDataFileLock(FILE_NAME, async () => {
-    const conversations = await readAll();
+    const conversations = (await readAll()).slice();
     const idx = conversations.findIndex((c) => c.id === id);
     if (idx === -1) return undefined;
     const now = new Date().toISOString();
@@ -137,7 +188,7 @@ export async function patchConversationMessages(
     return updateV2Conversation(v2Database(), id, { messages, updatedAt: new Date() });
   }
   return withDataFileLock(FILE_NAME, async () => {
-    const conversations = await readAll();
+    const conversations = (await readAll()).slice();
     const idx = conversations.findIndex((c) => c.id === id);
     if (idx === -1) return undefined;
     const messages = mutator(conversations[idx].messages);

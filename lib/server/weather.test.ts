@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { combineForecast, coordinates } from "./weather";
-import { weatherTime } from "@/lib/weather";
+import { resolveRegionalScene, weatherTime, windDirectionLabel } from "@/lib/weather";
 
 const start = Date.parse("2026-12-08T02:00:00Z") / 1000; // 23h do dia 7 em São Paulo
 const time = Array.from({ length: 30 }, (_, i) => start + i * 3600);
@@ -46,4 +46,19 @@ it("recusa quadro parcial e coordenadas ausentes e preserva o zero válido", () 
   for (const s of ["", "lat=&lon=0", "lat=91&lon=0", "lat=0&lon=Infinity"])
     expect(coordinates(new URLSearchParams(s))).toBeNull();
   expect(coordinates(new URLSearchParams("lat=0&lon=0"))).toEqual({ latitude: "0.00", longitude: "0.00" });
+});
+
+it("aplica fallback intra-região preservando a paisagem regional antes do pampa genérico", () => {
+  const images = { "cloudy-day": "430041-cloudy-day.webp", "clear-day": "430041-clear-day.webp" };
+  expect(resolveRegionalScene(images, { code: 3, isDay: true })).toEqual({
+    key: "430041-cloudy-day.webp", exact: true, matchedPeriod: true,
+  });
+  expect(resolveRegionalScene(images, { code: 61, isDay: true })).toEqual({
+    key: "430041-cloudy-day.webp", exact: false, matchedPeriod: true,
+  });
+  expect(resolveRegionalScene(images, { code: 61, isDay: false })).toEqual({
+    key: "430041-cloudy-day.webp", exact: false, matchedPeriod: false,
+  });
+  expect(windDirectionLabel(135)).toBe("SE");
+  expect(windDirectionLabel(360)).toBe("N");
 });

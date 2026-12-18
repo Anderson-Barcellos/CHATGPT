@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { apiUrl } from "@/lib/utils";
 import { CustomInstructions, TtsPreferences } from "@/types";
@@ -66,7 +66,8 @@ function persistPersonaOnUnload(instructions: CustomInstructions) {
 }
 
 export function useCustomInstructions() {
-  const { customInstructions, setCustomInstructions } = useSettingsStore();
+  const customInstructions = useSettingsStore((state) => state.customInstructions);
+  const setCustomInstructions = useSettingsStore((state) => state.setCustomInstructions);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>("idle");
   const [isLoaded, setIsLoaded] = useState(false);
@@ -75,9 +76,16 @@ export function useCustomInstructions() {
   const instructionsRef = useRef<CustomInstructions | null>(null);
   const quickSaveTimerRef = useRef<number | null>(null);
 
-  const instructions = hydratePersona(customInstructions);
+  const instructions = useMemo(
+    () => hydratePersona(customInstructions),
+    [customInstructions]
+  );
+  const currentSnapshot = useMemo(
+    () => toSnapshot(instructions),
+    [instructions]
+  );
   const debouncedSnapshot = useDebounce(
-    toSnapshot(instructions),
+    currentSnapshot,
     AUTOSAVE_DELAY_MS
   );
 
@@ -256,7 +264,7 @@ export function useCustomInstructions() {
 
   useEffect(() => {
     if (!isLoaded || isSaving) return;
-    if (debouncedSnapshot !== toSnapshot(instructions)) return;
+    if (debouncedSnapshot !== currentSnapshot) return;
     if (debouncedSnapshot === lastSavedSnapshotRef.current) return;
 
     const parsed = JSON.parse(debouncedSnapshot) as Pick<
@@ -277,6 +285,7 @@ export function useCustomInstructions() {
       ttsPreferences: normalizeTtsPreferences(parsed.ttsPreferences),
     });
   }, [
+    currentSnapshot,
     debouncedSnapshot,
     instructions,
     isLoaded,

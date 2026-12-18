@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { Message, QuizMessageArtifact } from "@/types";
 import "katex/dist/katex.min.css";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,7 @@ import { useArtifactSessionPersistence } from "@/hooks/useArtifactSessionPersist
 interface MessageContentProps {
   message: Message;
   className?: string;
+  onVisualStreamingChange?: (isVisuallyStreaming: boolean) => void;
 }
 
 interface InlineArtifactViewState {
@@ -65,7 +66,11 @@ function getStreamStatusNotice(streamStatus: Message["streamStatus"]) {
   return null;
 }
 
-export function MessageContent({ message, className }: MessageContentProps) {
+export const MessageContent = memo(function MessageContent({
+  message,
+  className,
+  onVisualStreamingChange,
+}: MessageContentProps) {
   const openArtifact = useUIStore((state) => state.openArtifact);
   const persistArtifactSession = useArtifactSessionPersistence();
   const artifact = message.artifact;
@@ -78,12 +83,18 @@ export function MessageContent({ message, className }: MessageContentProps) {
   const isCanvasPresentation = isDocumentPresentation || isQuizPresentation;
   const [inlineArtifactState, setInlineArtifactState] =
     useState<InlineArtifactViewState | null>(null);
-  const content = cleanCitationMarkers(message.content, message.citations);
-  const richContent = detectRichContent(content);
-  const artifactContent =
-    artifact?.kind === "document"
-      ? cleanCitationMarkers(artifact.content, message.citations)
-      : content;
+  const content = useMemo(
+    () => cleanCitationMarkers(message.content, message.citations),
+    [message.content, message.citations]
+  );
+  const richContent = useMemo(() => detectRichContent(content), [content]);
+  const artifactContent = useMemo(
+    () =>
+      artifact?.kind === "document"
+        ? cleanCitationMarkers(artifact.content, message.citations)
+        : content,
+    [artifact, content, message.citations]
+  );
   const canRenderStreamingText =
     message.role === "assistant" &&
     !artifact &&
@@ -139,9 +150,15 @@ export function MessageContent({ message, className }: MessageContentProps) {
         content={artifactContent}
         className={markdownClassName}
         streamStatus={message.streamStatus}
+        skipCitationClean
+        onVisualStreamingChange={onVisualStreamingChange}
       />
     ) : (
-      <ChatMarkdown content={artifactContent} className={markdownClassName} />
+      <ChatMarkdown
+        content={artifactContent}
+        className={markdownClassName}
+        skipCitationClean
+      />
     );
 
   const markdown = renderMessageText();
@@ -471,4 +488,4 @@ export function MessageContent({ message, className }: MessageContentProps) {
       </div>
     </>
   );
-}
+});
