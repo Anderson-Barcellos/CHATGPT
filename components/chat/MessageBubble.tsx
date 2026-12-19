@@ -90,9 +90,8 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
   const editPanelRef = useRef<HTMLDivElement>(null);
   const [editPending, setEditPending] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
-  const [isVisuallyStreaming, setIsVisuallyStreaming] = useState(
-    message.role === "assistant" && message.streamStatus === "streaming"
-  );
+  // Só o componente de prosa anuncia uma fila visual. Canvas e imagens não o montam.
+  const [isVisuallyStreaming, setIsVisuallyStreaming] = useState(false);
   const handleVisualStreamingChange = useCallback((active: boolean) => {
     setIsVisuallyStreaming(active);
   }, []);
@@ -499,7 +498,7 @@ export const MessageBubble = memo(function MessageBubble({ message, onEdit, onDe
 
         {!isUser &&
           message.streamStatus !== "streaming" &&
-          !isVisuallyStreaming &&
+          (!isVisuallyStreaming || message.artifact || message.imageBase64) &&
           (message.content ||
             (message.artifact?.kind === "document" ? message.artifact.content : "")) && (
           <div

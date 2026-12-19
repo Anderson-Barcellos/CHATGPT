@@ -41,6 +41,16 @@ function tick(ms: number) {
 const text = () => host.querySelector('[aria-live="polite"]')?.textContent;
 const words = (count: number) => Array.from({ length: count }, (_, i) => `termo${i}`).join(" ");
 
+it("sobrepõe a prosa pela duração do vídeo e resolve referências entre blocos", () => {
+  show("");
+  show("Veja [o guia][fonte] agora.\n\n[fonte]: https://example.org", "completed");
+  tick(360);
+  expect.soft(host.querySelectorAll("[data-wave-word]").length).toBeGreaterThanOrEqual(3);
+  tick(1100);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe("https://example.org");
+  expect(text()?.trim()).toBe("Veja o guia agora.");
+});
+
 it("reúne fragmentos, sobrepõe palavras inteiras e mantém a animação já iniciada", () => {
   show("Gaú");
   tick(100);
@@ -56,10 +66,14 @@ it("reúne fragmentos, sobrepõe palavras inteiras e mantém a animação já in
   expect(host.querySelector("[data-wave-word]")).toBe(first);
   expect(host.querySelector("[data-streaming-cursor]")).toBeNull();
   tick(500);
+  expect(host.querySelector("[data-wave-word]")).toBe(first);
+  tick(400);
   expect(text()?.trim()).toBe("Gaúcho da fronteira, 🧉");
   expect(host.querySelector("[data-wave-word]")).toBeNull();
   show("Gaúcho **da** fronteira, 🧉 tchê!", "completed");
   tick(400);
+  expect(host.querySelector("[data-wave-word]")?.textContent).toBe("tchê!");
+  tick(480);
   expect(text()).toBe("Gaúcho da fronteira, 🧉 tchê!");
   expect(host.querySelector("[data-streaming]")).toBeNull();
 });
@@ -99,6 +113,8 @@ it("preserva os instantes individuais quando um quadro entrega várias palavras"
   expect(delays.length).toBeGreaterThan(6);
   expect(delays.every((ms, i) => ms <= 0 && ms >= -220 && (!i || ms > delays[i - 1]))).toBe(true);
   tick(200);
+  expect(host.querySelector("[data-wave-word]")).toBe(wordsInFrame[0]);
+  tick(400);
   expect(host.querySelector("[data-wave-word]")).not.toBe(wordsInFrame[0]);
 });
 
@@ -212,6 +228,8 @@ it("descarta o trabalho visual no fim sem manter ouvintes no histórico", () => 
     show("Fim.");
     show("Fim.", "completed");
     tick(500);
+    expect(host.querySelector("[data-wave-word]")).not.toBeNull();
+    tick(400);
     expect(remove).toHaveBeenCalledWith("visibilitychange", expect.any(Function));
     show("Fim corrigido.", "completed");
     tick(32);

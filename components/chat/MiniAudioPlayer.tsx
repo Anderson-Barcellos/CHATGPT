@@ -13,7 +13,9 @@ import {
 } from "lucide-react";
 import { useAssistantTts } from "@/hooks/useAssistantTts";
 import { useGeminiLiveSpeech } from "@/hooks/useGeminiLiveSpeech";
+import { useGeminiTtsSettings } from "@/hooks/useGeminiTtsSettings";
 import { useGeminiTtsSpeech } from "@/hooks/useGeminiTtsSpeech";
+import { GEMINI_TTS_PERSONAS, GEMINI_TTS_VOICES, type GeminiTtsSettings } from "@/lib/tts/geminiTts";
 import { cn } from "@/lib/utils";
 
 export type AudioEngine = "standard" | "gemini-tts" | "gemini-live";
@@ -54,6 +56,19 @@ function PlayerButton({
     >
       {children}
     </button>
+  );
+}
+
+function ReadingProfile({ live, reading }: { live: boolean; reading: GeminiTtsSettings | null }) {
+  const { settings } = useGeminiTtsSettings();
+  const { voice, persona } = reading ?? settings;
+  // O Live usa sempre o Charon normal, mesmo com a voz remixada marcada para o TTS.
+  const voiceLabel = GEMINI_TTS_VOICES[live ? "charon" : voice].label;
+  return (
+    <p data-slot="reading-profile" className="mb-1.5 text-micro" aria-live="polite">
+      <span className="font-medium text-foreground">{voiceLabel}</span>
+      {" · "}{GEMINI_TTS_PERSONAS[persona].label}
+    </p>
   );
 }
 
@@ -214,6 +229,8 @@ export function MiniAudioPlayer({
           <X className="size-3.5" />
         </PlayerButton>
       </div>
+
+      {geminiOnly && <ReadingProfile live={isLive} reading={gemini.readingSettings} />}
 
       <div className="flex items-center gap-2">
         <button

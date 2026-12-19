@@ -134,6 +134,8 @@ interface CommandComposerV2Props {
   placeholder: string;
   attachments: FileAttachment[];
   isLoading: boolean;
+  waitingToSend?: boolean;
+  retryHistory?: () => void;
   isProcessing: boolean;
   isRecording: boolean;
   isTranscribing: boolean;
@@ -611,6 +613,8 @@ export function CommandComposerV2({
   placeholder,
   attachments,
   isLoading,
+  waitingToSend,
+  retryHistory,
   isProcessing,
   isRecording,
   isTranscribing,
@@ -665,9 +669,19 @@ export function CommandComposerV2({
   return (
     <footer className="gc-composer-dock shrink-0 border-t border-[color:var(--gc-border-soft)] bg-background/80 px-[var(--gc-mobile-composer-footer-x)] pb-[var(--gc-mobile-composer-footer-bottom)] pt-[var(--gc-mobile-composer-footer-top)] md:border-t-0 md:bg-transparent md:px-5 md:pb-4 md:pt-0">
       <div className="gc-composer-width mx-auto">
+        {waitingToSend && (
+          <p role="status" className="mb-2 text-xs text-muted-foreground">
+            Conferindo o histórico antes de enviar…
+          </p>
+        )}
         {statusMessage && (
           <div className="mb-2 rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2 text-xs text-destructive">
             {statusMessage}
+            {retryHistory && (
+              <button type="button" onClick={retryHistory} className="ml-2 font-medium underline">
+                Tentar novamente
+              </button>
+            )}
           </div>
         )}
 
@@ -969,17 +983,17 @@ export function CommandComposerV2({
                   variant="destructive"
                   size="sm"
                   onClick={onStop}
-                  aria-label="Parar geração"
+                  aria-label={waitingToSend ? "Cancelar envio pendente" : "Parar geração"}
                   className="size-[var(--gc-mobile-composer-send-size)] rounded-full p-0 text-[length:var(--gc-mobile-send-font-size)] max-[359px]:has-[>svg]:px-0 min-[360px]:w-auto min-[360px]:px-3 md:h-8 md:rounded-lg md:px-3 md:text-xs"
                 >
                   <Square className="size-3.5 min-[360px]:mr-1.5" />
-                  <span className="hidden min-[360px]:inline">Parar</span>
+                  <span className="hidden min-[360px]:inline">{waitingToSend ? "Cancelar" : "Parar"}</span>
                 </Button>
               ) : (
                 <Button
                   type="button"
                   size="sm"
-                  disabled={!hasContent || isRecording || isProcessing || isTranscribing}
+                  disabled={!!retryHistory || !hasContent || isRecording || isProcessing || isTranscribing}
                   onClick={onSubmit}
                   aria-label={isTranscribing ? "Transcrevendo áudio" : "Enviar mensagem"}
                   className="size-[var(--gc-mobile-composer-send-size)] rounded-full bg-primary p-0 text-primary-foreground shadow-[0_8px_20px_rgba(15,118,110,0.24)] hover:bg-primary/90 disabled:opacity-30 disabled:shadow-none md:h-8 md:w-auto md:rounded-lg md:px-3 md:text-xs"

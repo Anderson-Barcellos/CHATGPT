@@ -64,6 +64,21 @@ afterEach(async () => {
 });
 
 describe("leitura Gemini em partes", () => {
+  it("identifica a voz e o perfil das partes mesmo após mudar a preferência", async () => {
+    await act(async () => { void latest!.start({ text: longText }); });
+    await flush();
+    try {
+      localStorage.setItem("gaucho:gemini-tts:v2", JSON.stringify({ voice: "charon", persona: "tecnica" }));
+      await answer(0, wavResponse(10));
+      await emit("playing");
+      expect(latest!.readingSettings).toMatchObject({ voice: "fronteira", persona: "causo" });
+      await act(async () => latest!.stop());
+      expect(latest!.readingSettings).toBeNull();
+    } finally {
+      localStorage.removeItem("gaucho:gemini-tts:v2");
+    }
+  });
+
   it("toca a primeira parte curta enquanto as seguintes ainda são geradas", async () => {
     await act(async () => { void latest!.start({ text: longText }); });
     await flush();

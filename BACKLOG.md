@@ -1,5 +1,31 @@
 # BACKLOG
 
+## Fluidez, integridade e recuperação da onda — publicada e pronta para revisão em 19/12/2026
+
+Publicada em 19/12/2026 às 02h23 BRT a build `TB85EeSjZ5A4AkiLUCM-V` em `sonaris.us/chat`. Preservar a origem `/root/worktrees/gaucho-fluidez-20261219` (base `de43cbc`, ajustes sem commit) e o backup da anterior `zpseQd2tjy5FdL9X_v25n` em `/root/.cache/gaucho-deploy/20261219T052328Z/next-before`. Oito suítes Chrome aprovadas (`regression.log`). Saúde local e pública 200, conversas sem autenticação 401. Conferidos os arquivos públicos da onda, o fluxo em 1440 e 390 px e três perfis de configuração. Somente `chatgpt.service` reiniciado. Não houve chamada paga. Áudio em aba oculta ou janela minimizada não comprovado no Xvfb, com controles em primeiro plano aprovados. Fechamento com Anders.
+
+Plano aprovado em `docs/plans/2026-12-19-fluidez-integridade-onda.md`. O envio aguarda o histórico confirmado; falha, cancelamento e troca preservam o rascunho. Recuperadas a onda de palavras, as ações rápidas e a identificação da voz e do perfil de leitura. Evidências em `/root/.cache/gaucho-fluidez-20261219`.
+
+Versionamento autorizado após a publicação: a atualização da main parte de `de43cbc` e incorpora o código da build acima, sem novo deploy. A worktree que originou a build e o checkout servido foram preservados.
+
+O aceite independente reproduziu na base o envio antes do histórico confirmado, a perda de rascunho em falha/troca, links literais e a ausência do perfil no player. Vermelhos em `red.log`, `actions-mounted-red.log`, `timing-red.log` e `aceite/base*.json`. A gravação de 16/12 foi medida novamente: 566,7 ms de mediana em 80 palavras. A primeira execução geral aplicou o prefixo da build aos testes; PDF e xAI esperam a raiz. Os dois passaram no ambiente de teste sem prefixo, sem editar seus contratos.
+
+Na primeira candidata, o Chrome com capturas teve variação de quadros (até 867 ms sem amostra em uma execução). O controle sem captura intermediária passou no desktop; na VM, a conferência dos oito casos com `--disable-gpu` preservou capturas e asserções (64/64, prévia retomada após interrupções no login). O roteiro de ordem passou a medir o parágrafo de resposta, e não a mensagem do painel de raciocínio. O fluxo integrado revelou ainda que, após o conteúdo encolher, um evento de rolagem atrasado podia interromper o acompanhamento. Teste de regressão: esperava 760 px e ficou em 640 px; depois da correção 4/4 (`follow-red.log`, `follow-green.log`).
+
+Comparação no Chrome com o mesmo roteiro sintético (`bench.cjs`, `comparison.log`). A leitura do histórico espera 250 ms, as duas buscas de memória 200 ms cada, a gravação 125 ms e o modelo 150 ms. Uma observação por versão em cada caminho, com amostragem do DOM a cada 20 ms. Não mede a latência do provedor real.
+
+| Origem | Abrir sem cache / voltar com cache (ms) | Enviar: chamar modelo / texto no DOM (ms) | Refazer: chamar modelo / texto no DOM (ms) |
+|---|---:|---:|---:|
+| 16/12 | 350 / 351 | 600 / 819 | 410 / 602 |
+| 18/12 | 263 / 24 | 328 / 509 | 207 / 396 |
+| 19/12 | 285 / 23 | 206 / 388 | 211 / 404 |
+
+O ganho no envio comum vem da sobreposição da primeira gravação às duas consultas. A volta com cache e o Refazer mantiveram tempos próximos aos de 18/12; a primeira abertura continua dependendo da leitura. Aceite de erro de atualização, cancelamento, nova tentativa manual, arquivo, modo e troca: `controle.log`, saída 0.
+
+Na segunda candidata, o acompanhamento em rajadas de 25 parágrafos deixou uma linha legível 44 px abaixo da janela em um quadro. O passo de 28% deixava 165,6 px para trás ao crescer 230 px. Limitada a defasagem à faixa de acompanhamento já existente (80 px), sem mudar a leitura manual (`burst-red.log` e `burst-green.log`). O teste independente passou a ler a posição no evento da roda, pois o texto avançava durante a captura anterior. Mesmos limites e verificações. No Chrome sem janela, a distribuição das durações da onda ainda variava em desktop; controle com janela no Xvfb 12/12, mantendo medições e capturas.
+
+Build candidata `TB85EeSjZ5A4AkiLUCM-V`: `gates6.log`, saída 0 (86 focados, typegen, tsc, lint, 1.499/1.499 em 259 arquivos e build com prefixo /chat, 51/51 páginas). Três avisos do Turbopack: `process.exit` no Edge e dois rastreamentos de arquivos pelo Studio. Aceite independente e repetição no Chrome 158 com janela Xvfb: 80/80 em cada (`aceite/release*.json` e `aceite/confere*.json`); mediana de 10% a 90% em desktop 517 ms nas duas, celular 566/567 ms. Sem inversões. Primeira à centésima em 3,85–4,02 s. Roda e retorno sem perda de posição. `qa-main.log` saída 0: anexos, modos, falha, repetição manual, fila curta e longa (última das 500 aos 5.321 ms), pausa, movimento reduzido, seleção, persistência SQLite antes do fim visual, cópia, reload, Refazer, Markdown, KaTeX e Mermaid. Histórico e APIs externas sintéticos nos cenários de interface, armazenamento real isolado no teste integrado.
+
 ## Performance no chat, Onda Orgânica O(1) e aba Tempo repaginada — publicada em 18/12/2026
 
 Publicada às 16h35 BRT a build `zpseQd2tjy5FdL9X_v25n` (antes: `H02jCaAoCkyewy3ZFxVUf`) a partir da worktree isolada `/root/worktrees/gaucho-perf-onda-tempo` (**preservar** — a `.next` viva referencia este caminho), branch `feat/perf-onda-tempo` enviada à `origin/main`. Backup da anterior em `/root/.cache/gaucho-deploy/20261218T193459Z/next-before`. Drop-in `/etc/systemd/system/chatgpt.service.d/60-memory.conf` instalado (`NODE_OPTIONS=--max-old-space-size=4096`); somente `chatgpt.service` reiniciado.

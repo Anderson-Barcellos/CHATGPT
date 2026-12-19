@@ -25,7 +25,7 @@ import { WaveStore, useWaveDone, useWaveRange } from "@/lib/chat/waveStore";
 import {
   holdIncompleteTail,
   remendInlineMarkdown,
-  splitMarkdownBlocks,
+  createBlockIndex,
 } from "@/lib/chat/markdownBlockSplitter";
 import { normalizeChatMarkdown } from "@/lib/formatting/chatMarkdown";
 import type { MessageStreamStatus } from "@/types";
@@ -42,7 +42,6 @@ interface BlockWaveContextValue {
   store: WaveStore;
   offset: number;
   blockClosed: boolean;
-  onBlockTotal?: (total: number) => void;
 }
 
 const BlockWaveContext = createContext<BlockWaveContextValue | null>(null);
@@ -146,7 +145,7 @@ const WaveWord = memo(function WaveWord({
       data-wave-word=""
       className={styles.word}
       style={{
-        animationDuration: `${WORD_FADE_MS}ms`,
+        animationDuration: `${timing.duration ?? WORD_FADE_MS}ms`,
         animationDelay: `${timing.delay}ms`,
       }}
     >
@@ -278,35 +277,7 @@ const waveComponents = {
   "wave-code": WaveCode,
 } as Components;
 
-const StableWaveBlock = memo(function StableWaveBlock({
-  content,
-  offset,
-  store,
-}: {
-  content: string;
-  offset: number;
-  store: WaveStore;
-}) {
-  const ctxValue = useMemo<BlockWaveContextValue>(
-    () => ({ store, offset, blockClosed: true }),
-    [store, offset]
-  );
-
-  return (
-    <BlockWaveContext.Provider value={ctxValue}>
-      <ReactMarkdown
-        skipHtml
-        remarkPlugins={chatMarkdownRemarkPlugins}
-        rehypePlugins={wavePlugins}
-        components={waveComponents}
-      >
-        {content}
-      </ReactMarkdown>
-    </BlockWaveContext.Provider>
-  );
-});
-
-const ActiveWaveBlock = memo(function ActiveWaveBlock({
+const WaveBlock = memo(function WaveBlock({
   content,
   offset,
   store,
@@ -353,16 +324,17 @@ export const WordWaveMarkdown = memo(function WordWaveMarkdown({
 }: Props) {
   const streaming = streamStatus === "streaming";
   const [animate, setAnimate] = useState(streaming);
-  const active = animate && (streaming || streamStatus === "completed");
   const [store] = useState(() => new WaveStore());
+  const [indexBlocks] = useState(createBlockIndex);
+  const waveDone = useWaveDone(store);
+  // Uma única árvore ao terminar: referências, listas e notas podem atravessar blocos.
+  const active = animate && !waveDone && (streaming || streamStatus === "completed");
 
   useEffect(() => {
     return () => {
       store.dispose();
     };
   }, [store]);
-
-  const waveDone = useWaveDone(store);
 
   // Ouvintes de prefers-reduced-motion e visibilitychange ativos somente enquanto anima.
   useEffect(() => {
@@ -397,14 +369,14 @@ export const WordWaveMarkdown = memo(function WordWaveMarkdown({
     if (!active) {
       return { stableBlocks: [] as string[], activeBlock: normalizedSource };
     }
-    const split = splitMarkdownBlocks(normalizedSource);
+    const split = indexBlocks(normalizedSource);
     return {
       stableBlocks: split.stableBlocks,
       activeBlock: streaming
         ? remendInlineMarkdown(split.activeBlock)
         : split.activeBlock,
     };
-  }, [active, normalizedSource, streaming]);
+  }, [active, indexBlocks, normalizedSource, streaming]);
 
   const stableOffsets = useMemo(() => {
     const offsets: number[] = [];
@@ -415,6 +387,10 @@ export const WordWaveMarkdown = memo(function WordWaveMarkdown({
     }
     return { offsets, totalStable: running };
   }, [stableBlocks]);
+
+  const stableNodes = useMemo(() => stableBlocks.map((block, index) => (
+    <WaveBlock key={index} content={block} offset={stableOffsets.offsets[index]} store={store} blockClosed />
+  )), [stableBlocks, stableOffsets, store]);
 
   const activeBlockUnits = useMemo(
     () => (active && activeBlock ? measureBlockUnits(activeBlock) : 0),
@@ -459,22 +435,15 @@ export const WordWaveMarkdown = memo(function WordWaveMarkdown({
       aria-live="polite"
     >
       <div data-streaming={waveDone ? undefined : ""}>
-        {stableBlocks.map((block, index) => (
-          <StableWaveBlock
-            key={index}
-            content={block}
-            offset={stableOffsets.offsets[index]}
-            store={store}
-          />
-        ))}
-        {activeBlock ? (
-          <ActiveWaveBlock
+        {activeBlock ? [...stableNodes,
+          <WaveBlock
+            key={stableNodes.length}
             content={activeBlock}
             offset={stableOffsets.totalStable}
             store={store}
             blockClosed={!streaming}
-          />
-        ) : null}
+          />,
+        ] : stableNodes}
       </div>
     </div>
   );

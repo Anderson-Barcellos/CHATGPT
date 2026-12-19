@@ -29,6 +29,14 @@ beforeEach(async () => {
   await render();
 });
 afterEach(async () => { await act(async () => root.unmount()); container.remove(); vi.unstubAllGlobals(); });
+it.each(["document", "quiz"] as const)("libera as ações de %s sem depender do relógio da prosa", async mode => {
+  const assistant = { ...message, role: "assistant" as const, preferredDisplayMode: mode };
+  await act(async () => root.render(<MessageBubble key={mode} message={{ ...assistant, streamStatus: "streaming" }} />));
+  expect(container.querySelector(".gc-message-quick-actions")).toBeNull();
+  await act(async () => root.render(<MessageBubble key={mode} message={{ ...assistant, streamStatus: "completed" }} />));
+  expect(container.querySelector(".gc-message-quick-actions")).not.toBeNull();
+});
+
 it("preserva editor e texto quando geração começa durante a edição", async () => {
   await openEditor(); await render(true);
   expect(container.querySelector("textarea")?.value).toBe(message.content);

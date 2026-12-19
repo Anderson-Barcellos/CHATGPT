@@ -72,6 +72,16 @@ afterEach(async () => {
 });
 
 describe("leitura contínua Gemini Live no navegador", () => {
+  it("mantém as preferências enviadas ao Live até descartar a sessão", async () => {
+    localStorage.setItem("gaucho:gemini-tts:v2", JSON.stringify({ voice: "fronteira", persona: "tecnica" }));
+    await begin();
+    localStorage.removeItem("gaucho:gemini-tts:v2");
+    await emit("playing");
+    expect(latest!.readingSettings).toMatchObject({ voice: "fronteira", persona: "tecnica" });
+    await act(async () => latest!.stop());
+    expect(latest!.readingSettings).toBeNull();
+  });
+
   it("abre a leitura no servidor e toca o fluxo assim que ele existe", async () => {
     localStorage.setItem("gaucho:gemini-tts:v1", JSON.stringify({ persona: "causo", pace: "calmo" }));
     await begin("# Título\n\nSegundo parágrafo.");

@@ -27,6 +27,7 @@ function makeSession(overrides: Partial<SoundCaseRealtimeSession> = {}): SoundCa
     skipToSegment: vi.fn(async () => undefined),
     grok: { isActive: false } as SoundCaseRealtimeSession["grok"],
     gemini: {
+      readingSettings: null,
       status: "idle", versionId: null, firstAudioMs: null, error: null, errorVersionId: null,
       isActive: false, canResume: false, audioUrl: null, clipIndex: 0, totalClips: 0, toggle: vi.fn(), start: vi.fn(async () => undefined), stop: vi.fn(),
       generatedClips: 0, generationError: null, currentTime: 0, duration: 0, durationEstimated: false, bufferedTime: 0,

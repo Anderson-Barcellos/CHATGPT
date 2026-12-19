@@ -49,6 +49,20 @@ it("suspende o acompanhamento ao subir, inclusive com quadro pendente, e retoma 
     tick();
     expect(top).toBe(700);
     scroll(700);
+    // O indicador desaparece, o navegador limita o scrollTop ao novo fim.
+    // Antes do evento scroll, a onda acrescenta mais de uma linha.
+    height = 940;
+    view.scrollTop = 700;
+    expect(top).toBe(640);
+    act(resize);
+    height = 1060;
+    scroll(640);
+    act(resize);
+    tick();
+    expect(top).toBe(760);
+    scroll(760);
+    height = 1000;
+    scroll(700);
     height += 100;
     act(resize);
     scroll(190);
@@ -64,6 +78,17 @@ it("suspende o acompanhamento ao subir, inclusive com quadro pendente, e retoma 
     act(resize);
     tick();
     expect(top).toBe(1070);
+    // Uma rajada de vários parágrafos entre pinturas não pode deixar a
+    // última linha legível fora da área de acompanhamento.
+    host.querySelector(".gc-chat-thread p")!.setAttribute("data-streaming", "");
+    height += 230;
+    act(resize);
+    act(() => { vi.advanceTimersByTime(16); });
+    expect(height - view.clientHeight - top).toBeLessThanOrEqual(80);
+    expect(top).toBeLessThan(1300);
+    scroll(650);
+    tick();
+    expect(top).toBe(650);
   } finally {
     act(() => root.unmount());
     vi.useRealTimers();

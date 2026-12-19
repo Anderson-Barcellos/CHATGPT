@@ -84,6 +84,8 @@ interface CommandComposerContainerV2Props {
   sendMessage: (content: string, options?: SendMessageOptions) => Promise<boolean>;
   stopGeneration: () => void;
   isLoading: boolean;
+  waitingToSend?: boolean;
+  retryHistory?: () => void;
   error: string | null;
   responseMode?: ResponseMode;
   onResponseModeChange?: (mode: ResponseMode) => void;
@@ -100,6 +102,8 @@ export const CommandComposerContainerV2 = memo(function CommandComposerContainer
   sendMessage,
   stopGeneration,
   isLoading,
+  waitingToSend,
+  retryHistory,
   error,
   responseMode: externalResponseMode,
   onResponseModeChange,
@@ -547,6 +551,8 @@ export const CommandComposerContainerV2 = memo(function CommandComposerContainer
         placeholder={placeholder}
         attachments={attachments}
         isLoading={isLoading}
+        waitingToSend={waitingToSend}
+        retryHistory={retryHistory}
         isProcessing={isProcessing}
         isRecording={isRecording}
         isTranscribing={isTranscribing}

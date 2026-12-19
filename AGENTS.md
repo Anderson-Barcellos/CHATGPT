@@ -24,6 +24,8 @@ Principais areas:
 
 ## Estado atual do projeto
 
+Publicada em 19/12/2026 às 02h23 BRT a build `TB85EeSjZ5A4AkiLUCM-V` em `sonaris.us/chat`. Preservar a origem `/root/worktrees/gaucho-fluidez-20261219` (base `de43cbc`, ajustes sem commit) e o backup da anterior `zpseQd2tjy5FdL9X_v25n` em `/root/.cache/gaucho-deploy/20261219T052328Z/next-before`. O cache serve para leitura imediata; o envio aguarda o histórico da seleção. Onda, acompanhamento do texto e perfil de leitura descritos em `docs/ARCHITECTURE.md`. Resultados e limitações no BACKLOG.
+
 Publicada em 13/12/2026 às 21h53 BRT a build `vSZ7q33B4Npt1EhM8GLsT`, da worktree `/root/worktrees/gaucho-revisao-20261213` (preservar). Edição e regeneração protegem o histórico, as ações rápidas respeitam o rascunho por conversa e a paleta usa o catálogo do seletor. Ajustes de renderização, fixadas e painel móvel em `docs/ARCHITECTURE.md` e `BACKLOG.md`. Backup da anterior em `/root/.cache/gaucho-deploy/20261214T005346Z/next-before`.
 
 Publicada em 10/12/2026 às 09h21 BRT a build `9yqcMB1neWEKZ1RPYIL2B`, da worktree `/root/worktrees/gaucho-tempo-regional` (preservar). A aba Tempo prioriza estações da Defesa Civil RS, exibe precipitação em mm e reutiliza paisagens por região do IBGE. Backup da anterior em `/root/.cache/gaucho-deploy/20261210T122118Z/next-before`.

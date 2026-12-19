@@ -80,6 +80,8 @@ export function GauchoChatShellV2() {
   const {
     messages: chatMessages,
     isLoading: isChatLoading,
+    waitingToSend,
+    retryHistory,
     regeneratingMessageId,
     error: composerError,
     recoveryError,
@@ -227,7 +229,9 @@ export function GauchoChatShellV2() {
                 key={activeConversationId}
                 sendMessage={sendMessage}
                 stopGeneration={stopGeneration}
-                isLoading={isChatLoading}
+                isLoading={isChatLoading || waitingToSend}
+                waitingToSend={waitingToSend}
+                retryHistory={retryHistory}
                 error={composerError}
                 responseMode={responseMode}
                 onResponseModeChange={setResponseMode}

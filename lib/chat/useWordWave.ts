@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 
-export const WORD_FADE_MS = 220;
+// No vídeo, mediana de 567 ms entre 10 e 90% de contraste (~68% de ease-out).
+export const WORD_FADE_MS = 830;
 const NORMAL_MS = 38;
 const LAST_MS = 80;
 const TAIL = 8;
 const FINISH_MS = 6000;
 
 export interface WordTiming {
+  duration?: number;
   frameTime: number;
   delay: number;
 }

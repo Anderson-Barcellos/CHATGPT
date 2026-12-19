@@ -57,6 +57,7 @@ vi.mock("sonner", () => ({
   toast: { error: vi.fn(), info: vi.fn(), success: vi.fn() },
 }));
 
+import { getConversation } from "@/lib/storage/conversations";
 import { useChat } from "@/hooks/useChat";
 
 type ChatApi = ReturnType<typeof useChat>;
@@ -174,6 +175,71 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
+describe("troca com histórico em cache", () => {
+  const old = message("old", "user", "anterior");
+  const fresh = message("fresh", "assistant", "chegou de outra sessão");
+  async function returnToA() {
+    storage.conversations.set("A", [old]);
+    await mountHook();
+    await act(async () => useChatStore.getState().setActiveConversationId("B"));
+    await settle();
+    let finish!: (ok: boolean) => void;
+    vi.mocked(getConversation).mockImplementationOnce(() => new Promise((resolve, reject) => {
+      finish = ok => ok
+        ? resolve({ id: "A", title: "A", messages: [old, fresh], createdAt: new Date(), updatedAt: new Date() })
+        : reject(new Error("GET indisponível"));
+    }));
+    await act(async () => useChatStore.getState().setActiveConversationId("A"));
+    await settle();
+    expect(api().messages).toEqual([old]);
+    expect(api().isRecovering).toBe(false);
+    return finish;
+  }
+
+  it("aguarda o GET e envia só uma vez com o turno confirmado", async () => {
+    const finish = await returnToA();
+    await act(async () => {
+      void api().sendMessage("nova pergunta");
+      expect(await api().sendMessage("duplicada")).toBe(false);
+    });
+    expect.soft(streams).toHaveLength(0);
+    expect.soft(storage.saveConversationMessages).not.toHaveBeenCalled();
+    await act(async () => finish(true));
+    await settle();
+    expect(streams).toHaveLength(1);
+    expect(streams[0].body).toContain(fresh.content);
+    expect(streams[0].body).toContain("nova pergunta");
+    expect(storage.saveConversationMessages).toHaveBeenCalledWith("A",
+      [old, fresh, expect.objectContaining({ content: "nova pergunta" }), expect.anything()]);
+    await act(async () => api().stopGeneration());
+  });
+
+  it.each(["erro", "troca", "cancelar"])("preserva o rascunho sem disparar após %s", async reason => {
+    const finish = await returnToA();
+    let result: boolean | undefined;
+    await act(async () => { void api().sendMessage("aguarde").then(ok => { result = ok; }); });
+    await act(async () => {
+      if (reason === "troca") useChatStore.getState().setActiveConversationId("B");
+      if (reason === "cancelar") api().stopGeneration();
+      finish(reason !== "erro");
+    });
+    await settle();
+    expect(streams).toHaveLength(0);
+    expect(result).toBe(false);
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+    if (reason === "erro") expect(api().recoveryError || api().error).toBeTruthy();
+  });
+
+  it("não exclui nem reenvia um turno sobre a prévia", async () => {
+    const finish = await returnToA();
+    await act(async () => { await api().deleteMessage("old"); });
+    expect(storage.saveConversationMessages).not.toHaveBeenCalled();
+    await act(async () => { expect(await api().editAndResend("old", "editado")).toBe(false); });
+    await act(async () => finish(true));
+    expect(api().messages).toEqual([old, fresh]);
+  });
+});
+
 describe("integridade ao editar ou regenerar", () => {
   const original = [message("pergunta", "user", "Original"), message("resposta", "assistant", "Resposta anterior")];
 
@@ -271,6 +337,32 @@ describe("integridade ao editar ou regenerar", () => {
 });
 
 describe("useChat — Parar, reenviar e reconcile", () => {
+  it("prepara memória durante a gravação inicial sem iniciar o modelo antes de salvar", async () => {
+    await mountHook();
+    let release!: () => void;
+    storage.saveConversationMessages.mockImplementationOnce(() =>
+      new Promise<undefined>(resolve => { release = () => resolve(undefined); }));
+    await act(async () => { void api().sendMessage("Pergunta de teste"); });
+    expect.soft(vi.mocked(fetch).mock.calls.some(([url]) => String(url).endsWith("/api/memory/personal"))).toBe(true);
+    expect(streams).toHaveLength(0);
+    await act(async () => release());
+    await settle();
+    expect(streams).toHaveLength(1);
+    await act(async () => api().stopGeneration());
+  });
+
+  it("não envia um autosave vazio concorrente com o último PUT de uma rajada", async () => {
+    await mountHook();
+    const fallback = fetch;
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => url.endsWith("/api/chat")
+      ? Promise.resolve(new Response('data: {"type":"response.output_text.delta","delta":"Texto completo"}\n\ndata: [DONE]\n\n'))
+      : fallback(url, init));
+    await act(async () => { expect(await api().sendMessage("Pergunta")).toBe(true); });
+    expect(storage.saveConversationMessages).toHaveBeenCalledTimes(1);
+    expect(storage.saveConversationMessagesAndTitle).toHaveBeenCalledWith("A",
+      [expect.objectContaining({content:"Pergunta"}), expect.objectContaining({content:"Texto completo"})], "Pergunta");
+  });
+
   it("keeps a long user message intact while bounding the personal retrieval query", async () => {
     await mountHook();
     const content = "Documento extenso. ".repeat(18000).trim();

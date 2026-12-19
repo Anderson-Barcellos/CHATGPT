@@ -55,13 +55,15 @@ export class WaveStore {
   private settled = 0;
   private done = false;
   private interval = 45;
+  private fadeMs = WORD_FADE_MS;
   private next = 0;
   private deadline = 0;
   private request = 0;
   private recent: WordTiming[] = [];
   private frame: WaveFrame = INITIAL_FRAME;
 
-  private rangeListeners = new Set<RangeListener>();
+  private active = new Set<RangeListener>();
+  private upcoming = new Map<number, Set<RangeListener>>();
   private doneListeners = new Set<() => void>();
 
   sync(total: number, streaming: boolean): void {
@@ -71,16 +73,21 @@ export class WaveStore {
     if (this.visible === this.total) {
       this.next = Math.max(this.next, now);
     }
+    // Rajada longa já no primeiro quadro: reservar mais tempo para separar
+    // as palavras dentro dos 6 s, sem alterar a curva de palavras em movimento.
+    if (!this.visible && total * NORMAL_MS > FINISH_MS) this.fadeMs = 700;
     this.total = total;
     this.streaming = streaming;
     if (!streaming && !this.deadline) {
-      this.deadline = now + FINISH_MS - WORD_FADE_MS - 40;
+      this.deadline = now + FINISH_MS - this.fadeMs - 40;
     }
     // Uma citação corrigida ou mudança na árvore pode reduzir a contagem.
     if (total < this.visible) {
       this.visible = total;
       this.settled = total;
       this.recent = [];
+      this.frame = { visible: total, settled: total, done: false, timings: [] };
+      for (const listener of this.active) listener.notify();
     }
 
     if (!this.request) {
@@ -107,7 +114,7 @@ export class WaveStore {
       timings: [],
     };
     if (!prevDone || prevVisible !== this.visible || prevSettled !== this.settled) {
-      this.emit(prevVisible, prevSettled, prevDone);
+      this.emit(prevVisible, prevDone);
     }
   }
 
@@ -116,7 +123,8 @@ export class WaveStore {
       cancelAnimationFrame(this.request);
       this.request = 0;
     }
-    this.rangeListeners.clear();
+    this.active.clear();
+    this.upcoming.clear();
     this.doneListeners.clear();
   }
 
@@ -133,9 +141,18 @@ export class WaveStore {
 
   subscribeRange(start: number, end: number, notify: () => void): () => void {
     const entry: RangeListener = { start, end, notify };
-    this.rangeListeners.add(entry);
+    if (this.done || this.settled >= end) return () => {};
+    if (start < this.visible) {
+      this.active.add(entry);
+    } else {
+      const bucket = this.upcoming.get(start) ?? new Set<RangeListener>();
+      bucket.add(entry);
+      this.upcoming.set(start, bucket);
+    }
     return () => {
-      this.rangeListeners.delete(entry);
+      this.active.delete(entry);
+      const bucket = this.upcoming.get(start);
+      if (bucket?.delete(entry) && !bucket.size) this.upcoming.delete(start);
     };
   }
 
@@ -162,25 +179,28 @@ export class WaveStore {
     const prevDone = this.done;
 
     while (this.visible < this.total && this.next <= now) {
-      this.recent.push({ frameTime: now, delay: this.next - now });
+      this.recent.push({ duration: this.fadeMs, frameTime: now, delay: this.next - now });
       this.visible++;
       const left = this.total - this.visible;
       if (!this.streaming && left <= TAIL) {
         this.interval += (LAST_MS - this.interval) / Math.max(1, left);
       } else {
         const budget = this.streaming
-          ? FINISH_MS - WORD_FADE_MS
+          ? FINISH_MS - this.fadeMs
           : this.deadline - this.next;
+        // A cauda desacelera linearmente a partir do intervalo efetivo da fila.
+        // Reservar sempre 60 ms por palavra antecipava o fim nas rajadas grandes.
+        const tailBudget = ((TAIL - 1) * this.interval + (TAIL + 1) * LAST_MS) / 2;
         const target = Math.min(
           NORMAL_MS,
-          (budget - TAIL * 60) / Math.max(1, left - TAIL)
+          (budget - tailBudget) / Math.max(1, left - TAIL)
         );
         this.interval += (target - this.interval) * 0.2;
       }
       this.next += Math.max(0, this.interval);
     }
 
-    const cutoff = now - WORD_FADE_MS;
+    const cutoff = now - this.fadeMs;
     if (
       this.recent.length &&
       this.recent[0].frameTime + this.recent[0].delay <= cutoff
@@ -207,7 +227,7 @@ export class WaveStore {
         done,
         timings: this.recent.slice(),
       };
-      this.emit(prevVisible, prevSettled, prevDone);
+      this.emit(prevVisible, prevDone);
     }
 
     if (pending) {
@@ -215,7 +235,7 @@ export class WaveStore {
     }
   };
 
-  private emit(prevVisible: number, prevSettled: number, prevDone: boolean): void {
+  private emit(prevVisible: number, prevDone: boolean): void {
     const nextVisible = this.visible;
     const nextSettled = this.settled;
     const nextDone = this.done;
@@ -226,16 +246,14 @@ export class WaveStore {
       }
     }
 
-    for (const listener of this.rangeListeners) {
-      const { start, end } = listener;
-      const wasHidden = !prevDone && prevVisible <= start;
-      const isHidden = !nextDone && nextVisible <= start;
-      if (wasHidden && isHidden) continue;
-
-      const wasSettled = prevDone || prevSettled >= end;
-      const isSettled = nextDone || nextSettled >= end;
-      if (wasSettled && isSettled) continue;
-
+    for (let i = prevVisible; i < nextVisible; i++) {
+      const starting = this.upcoming.get(i);
+      if (!starting) continue;
+      for (const listener of starting) this.active.add(listener);
+      this.upcoming.delete(i);
+    }
+    for (const listener of this.active) {
+      if (nextDone || nextSettled >= listener.end) this.active.delete(listener);
       listener.notify();
     }
   }

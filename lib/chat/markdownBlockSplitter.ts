@@ -2,7 +2,7 @@
  * Particionamento incremental de Markdown em blocos top-level estáveis + bloco
  * ativo em escrita, e auto-fechamento leve de sintaxe inline durante streaming.
  *
- * Mantém blocos já concluídos imutáveis (O(1) por delta) e evita piscadas de
+ * Mantém blocos já concluídos imutáveis e evita piscadas de
  * delimitadores crus (`**negrito`, `` `código ``, `$x^2`) enquanto o modelo
  * ainda escreve o trecho final.
  */
@@ -108,6 +108,27 @@ export function splitMarkdownBlocks(markdown: string): SplitMarkdownResult {
   return {
     stableBlocks: blocks.slice(0, -1),
     activeBlock: blocks[blocks.length - 1],
+  };
+}
+
+// Uma instância por resposta. Depois de uma linha em branco fora de cercas,
+// a fronteira anterior ao bloco ativo pode ser reutilizada nos próximos deltas.
+// Correções retroativas (p.ex. citações) invalidam o prefixo inteiro.
+export function createBlockIndex() {
+  let prefix = "";
+  let stableBlocks: string[] = [];
+  return (source: string): SplitMarkdownResult => {
+    if (!source.startsWith(prefix)) {
+      prefix = "";
+      stableBlocks = [];
+    }
+    const tail = splitMarkdownBlocks(source.slice(prefix.length));
+    if (tail.stableBlocks.length) {
+      stableBlocks = stableBlocks.concat(tail.stableBlocks);
+      // A fonte já está normalizada, sem quebras nem espaços no fim.
+      prefix = source.slice(0, source.length - tail.activeBlock.length);
+    }
+    return { stableBlocks, activeBlock: tail.activeBlock };
   };
 }
 

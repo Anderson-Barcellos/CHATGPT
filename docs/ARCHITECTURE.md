@@ -30,23 +30,29 @@ Browser/PWA
 
 ## Entrada e Shell
 
-### Onda Orgânica O(1) e Performance no Refazer — 18/12/2026
+### Troca de conversa, envio e regeneração — 19/12/2026
 
-`WordWaveMarkdown` agora particiona o Markdown em blocos top-level estáveis + bloco ativo (`lib/chat/markdownBlockSplitter.ts`), memoizando blocos fechados (`StableWaveBlock`) e aplicando auto-fechamento inline (`remendInlineMarkdown`) no bloco aberto para eliminar piscadas de `**`, `` ` `` e `$`. O relógio da onda migrou para `WaveStore` (`lib/chat/waveStore.ts`), assinado por intervalo `[start, end)` via `useSyncExternalStore`, zerando re-renders em parágrafos já revelados. Blocos de código com linguagem usam preview monospace leve durante o stream e promovem ao `CodeBlock` (Prism/Mermaid) ao fechar. A revelação combina `opacity` e micro-blur (`2.5px → 0`, `cubic-bezier(0.16, 1, 0.3, 1)`), elementos estruturais entram suavemente via `cloneElement` e a `QuickActionsBar` aguarda o fim visual. O `ReasoningPanel` usa rolagem amortecida e colapso animado.
+O trilho usa a lista leve `?summary=1`, sem mensagens. O detalhe vem de `GET /api/conversations/:id`. A seleção muda a versão no store do chat e revoga a permissão de gravar até confirmar o histórico daquela seleção. A prévia em cache permite leitura e digitação. Uma intenção de envio aguarda a confirmação com texto, modo e anexos, sem ativar o bloqueio de navegação do streaming. Nova seleção, cancelamento, aba encerrada ou falha cancelam a intenção; o rascunho permanece por conversa na memória da aba. Em erro com prévia, Tentar novamente repete só a leitura. A resposta de outra seleção é descartada mesmo na sequência A → B → A. O GET tem limite de 15 s. O salvamento de uma interrupção detectada precede a liberação do envio. Editar, regenerar, excluir e responder ao quiz exigem histórico confirmado.
 
-No fluxo de edição/regeneração (`hooks/useChat.ts`), `sendMessage`/`editAndResend` foram estabilizados fora de `isLoading`/`isRecovering`, balões históricos não perdem `React.memo`, as buscas de memória rodam em paralelo com `Promise.all` + `AbortSignal` + cache LRU compartilhado de embeddings (`lib/server/memory/embeddingCache.ts`) e o estado `regeneratingMessageId` fornece feedback imediato preservando o rollback completo. No servidor, `jsonFileStore.ts` usa cache em memória validado por `stat(mtimeMs, size)` e escrita compacta para `conversations.json`, com índice `Map<id, Conversation>` em `app/api/conversations/data.ts` e projeção leve `?summary=1`.
+A edição/regeneração mostra o estado de espera sem remover o histórico até a API aceitar. A memória pessoal e a busca de contexto rodam em paralelo com sinal de cancelamento e cache de embeddings. No envio comum, ambas começam junto com a primeira gravação. A chamada ao modelo aguarda o término da tentativa de salvar. Só há um salvamento parcial em voo; o primeiro aguarda cinco segundos de fluxo e o salvamento final cancela o temporizador e aguarda uma gravação já iniciada. O servidor usa cache por estatísticas do arquivo, índice por ID e JSON compacto. A lista leve reduz o tráfego; o custo da escrita ainda depende do tamanho do arquivo.
 
-### Onda de palavras — 16/12/2026
+### Onda de palavras — 19/12/2026
 
-O balão de texto do assistente no chat usa `WordWaveMarkdown`, com a mesma chave `message.id`. A máquina de streaming e o salvamento continuam trabalhando com o texto recebido. A apresentação guarda apenas a posição de leitura. Durante a geração, a última palavra aguarda o delimitador. O fim do fluxo libera também o fragmento final. O Studio continua usando `StreamingMarkdown` e o cursor original.
+A mensagem do assistente mantém a chave `message.id`. O salvamento trabalha com o texto recebido e não aguarda o relógio da apresentação. O chat segura a palavra incompleta até o delimitador ou o fim do fluxo. O Studio continua com o cursor de `StreamingMarkdown`.
 
-Depois de GFM e KaTeX, `rehypeWordWave` numera palavras, linhas de código, linhas de tabela e fórmulas. O relógio de `useWordWave` atualiza os componentes de apresentação via contexto, sem analisar o Markdown de novo a cada quadro. Somente a parte recente da prosa usa spans de opacidade por 220 ms. A cadência começa com 45 ms, tende a 38 ms e acelera com o volume pendente. Ao concluir, a fila se ajusta para terminar em até seis segundos e desacelera nas últimas oito unidades até 80 ms. Mermaid aguarda a conclusão visual.
+Durante a onda, o acompanhamento da conversa usa a altura do conteúdo. Quando o conteúdo encolhe no fim da área de leitura, o navegador pode reduzir a posição de rolagem. `ChatContainer` registra o novo limite já no redimensionamento para que um evento de rolagem tardio não pare o acompanhamento por engano. Se vários parágrafos aparecem juntos, o passo amortecido deixa no máximo 80 px até o fim, o mesmo limite do acompanhamento. Quem sobe para ler conserva a posição e pode voltar pelo botão de mensagens mais recentes.
+
+O índice de blocos reaproveita a parte fechada enquanto o prefixo normalizado se mantém. GFM, KaTeX e `rehypeWordWave` identificam palavras, linhas de código, linhas de tabela e fórmulas. `WaveStore` ativa assinaturas por posição e retira os intervalos já estabilizados. A normalização ainda percorre o texto, sem garantia de tempo constante. No fim a árvore Markdown integral resolve referências entre blocos e corresponde ao histórico. Apenas o balão que participa da onda precisa aguardar o fim visual para liberar as ações.
+
+O vídeo de Anders apresentou 567 ms de mediana entre 10% e 90% de contraste. A prosa usa opacidade com `ease-out` de 830 ms, sem filtro. Se a primeira rajada já ultrapassaria seis segundos a 38 ms por unidade, a transição é de 700 ms para distribuir a fila sem encurtar uma animação em curso. A cadência começa com 45 ms, tende a 38 ms e desacelera nas últimas oito unidades até 80 ms, reservando no orçamento final de seis segundos o tempo de transição e da cauda.
 
 Cada palavra guarda o tempo do quadro de origem e o deslocamento até o instante previsto. Antes da pintura, `WaveWord` ancora o início da animação nesse quadro. Assim, se o navegador pintar dois lotes juntos, cada palavra já aparece na fração correta do fade e as seguintes não passam à frente. Uma pausa de rede não acumula tempo para revelar palavras futuras.
 
 Histórico, cancelamentos, interrupções e falhas exibem de imediato o conteúdo disponível. Ocultar a página ou ativar movimento reduzido interrompe a animação daquele balão. A fila não é serializada. Desmontar cancela o quadro pendente.
 
 O acompanhamento do fim da conversa também observa a altura do balão durante a revelação. Subir além da tolerância de 80 px suspende o acompanhamento e cancela a rolagem agendada. Voltar ao fim ou usar o botão de mensagens recentes retoma o acompanhamento.
+
+O mini-player de mensagens identifica a voz e o jeito de ler. Durante uma sessão acompanha o perfil enviado ao motor, até descartar o áudio. O Gemini Live permanece em Charon normal. Mudar a preferência não altera a identificação de um áudio já gerado.
 
 ### Rascunhos e reenvio — 13/12/2026
 

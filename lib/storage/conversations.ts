@@ -37,8 +37,8 @@ export async function listConversations(): Promise<Conversation[]> {
     : [];
 }
 
-export async function getConversation(id: string): Promise<Conversation | undefined> {
-  const res = await fetch(`${BASE()}/${id}`, { cache: "no-store" });
+export async function getConversation(id: string, signal?: AbortSignal): Promise<Conversation | undefined> {
+  const res = await fetch(`${BASE()}/${id}`, { cache: "no-store", signal });
   await assertOk(res);
 
   const data = await safeJson(res);

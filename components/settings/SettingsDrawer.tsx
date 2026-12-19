@@ -704,8 +704,8 @@ export function SettingsDrawer({ isOpen, onClose }: SettingsDrawerProps) {
                             <p className="text-xs font-medium">Gemini TTS · Charon</p>
                             <p className="text-micro text-muted-foreground">
                               Vale no player das mensagens, no Pulse, no Descobrir e no SoundCase.
-                              Usa o perfil Fronteira Técnica com a cadência e a expressividade que tu escolheres.
-                              O Gemini Live do player (leitura contínua) segue o mesmo jeito de ler, sempre com o Charon normal.
+                              O jeito de ler padrão é Causo de roda de mate.
+                              O Gemini Live usa o Charon normal e segue o jeito de ler, a cadência e a expressividade que tu escolheres.
                             </p>
                           </div>
                           <GeminiTtsSettingsFields settings={geminiTts.settings} onChange={geminiTts.setSettings} />

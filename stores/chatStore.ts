@@ -3,6 +3,8 @@ import { Message } from "@/types";
 
 interface ChatState {
   activeConversationId: string | null;
+  selectionVersion: number;
+  historyReady: boolean;
   messages: Message[];
   isStreaming: boolean;
   setActiveConversationId: (id: string | null) => void;
@@ -18,9 +20,16 @@ interface ChatState {
 
 export const useChatStore = create<ChatState>((set) => ({
   activeConversationId: null,
+  selectionVersion: 0,
+  historyReady: false,
   messages: [],
   isStreaming: false,
-  setActiveConversationId: (id) => set({ activeConversationId: id }),
+  setActiveConversationId: (id) => set(state => state.activeConversationId === id ? state : {
+    activeConversationId: id,
+    selectionVersion: state.selectionVersion + 1,
+    historyReady: false,
+    messages: [],
+  }),
   setMessages: (messages) => set({ messages }),
   setIsStreaming: (isStreaming) => set({ isStreaming }),
   addMessage: (message) =>

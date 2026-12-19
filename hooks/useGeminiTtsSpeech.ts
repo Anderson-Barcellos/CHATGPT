@@ -20,6 +20,7 @@ type SpeechInput = { text: string } | { projectId: string; versionId: string };
 type SpeechStatus = "idle" | "connecting" | "ready" | "speaking" | "paused" | "completed" | "error";
 type SpeechState = {
   status: SpeechStatus;
+  readingSettings: GeminiTtsSettings | null;
   versionId: string | null;
   firstAudioMs: number | null;
   error: string | null;
@@ -42,6 +43,7 @@ type SpeechState = {
   isSaving: boolean;
 };
 const idle: SpeechState = {
+  readingSettings: null,
   status: "idle", versionId: null, firstAudioMs: null, error: null, audioUrl: null, clipIndex: 0, totalClips: 0,
   generatedClips: 0, generationError: null, currentTime: 0, duration: 0, durationEstimated: false, bufferedTime: 0, isSaving: false,
 };
@@ -318,7 +320,7 @@ export function useGeminiTtsSpeech() {
     sessionRef.current = session;
     const { signal } = session.request;
     const settings = readGeminiTtsSettings();
-    setState({ ...idle, status: "connecting", versionId });
+    setState({ ...idle, status: "connecting", versionId, readingSettings: settings });
 
     try {
       const rawSource = "text" in input ? input.text : await soundCaseApi.getVersionSource(

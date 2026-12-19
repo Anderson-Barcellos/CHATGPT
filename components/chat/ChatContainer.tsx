@@ -325,6 +325,7 @@ export function ChatContainer({
   const scrollAreaRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const isTrackingBottomRef = useRef(true);
+  const previousTopRef = useRef(0);
   const initialLoadCompleteRef = useRef(false);
   const scrollFrameRef = useRef<number | null>(null);
   const syncFrameRef = useRef<number | null>(null);
@@ -370,7 +371,9 @@ export function ChatContainer({
             scrollFrameRef.current = null;
             return;
           }
-          container.scrollTop += diff * 0.28;
+          // Em uma rajada de vários parágrafos, manter o amortecimento
+          // dentro da mesma faixa usada para acompanhar o fim da conversa.
+          container.scrollTop += Math.max(diff * 0.28, diff - AUTO_SCROLL_THRESHOLD);
           scrollFrameRef.current = window.requestAnimationFrame(step);
         };
         scrollFrameRef.current = window.requestAnimationFrame(step);
@@ -456,7 +459,7 @@ export function ChatContainer({
 
     scheduleScrollStateSync();
 
-    let previousTop = container.scrollTop;
+    previousTopRef.current = container.scrollTop;
     const cancelSmoothTracking = () => {
       if (scrollFrameRef.current !== null) {
         cancelAnimationFrame(scrollFrameRef.current);
@@ -473,8 +476,8 @@ export function ChatContainer({
     const handleScroll = () => {
       // A fila visual pode continuar aumentando o balão depois do fim do
       // stream. Subir no histórico tem prioridade sobre o próximo resize.
-      const movedUp = container.scrollTop < previousTop;
-      previousTop = container.scrollTop;
+      const movedUp = container.scrollTop < previousTopRef.current;
+      previousTopRef.current = container.scrollTop;
       if (movedUp && getDistanceFromBottom(container) > AUTO_SCROLL_THRESHOLD) {
         isTrackingBottomRef.current = false;
         container.style.overflowAnchor = "";
@@ -565,9 +568,12 @@ export function ChatContainer({
       }
 
       const container = getViewport();
-      const isNearBottom = container
-        ? getDistanceFromBottom(container) <= AUTO_SCROLL_THRESHOLD
-        : true;
+      const distance = container ? getDistanceFromBottom(container) : 0;
+      // Ao sumir o indicador, o navegador pode reduzir scrollTop até o novo
+      // fim. Registrar esse limite antes que a onda cresça e chegue o evento
+      // de scroll atrasado, sem confundi-lo com uma subida de quem está lendo.
+      if (container && distance <= 1) previousTopRef.current = container.scrollTop;
+      const isNearBottom = distance <= AUTO_SCROLL_THRESHOLD;
 
       if (
         shouldAutoScroll({

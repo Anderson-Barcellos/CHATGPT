@@ -1,7 +1,6 @@
 .word {
   display: inline;
-  animation: reveal cubic-bezier(0.16, 1, 0.3, 1) both;
-  will-change: opacity, filter;
+  animation: reveal ease-out both;
 }
 
 .groupReveal {
@@ -50,11 +49,9 @@
 @keyframes reveal {
   from {
     opacity: 0;
-    filter: blur(2.5px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
   }
 }
 
@@ -72,11 +69,9 @@
 @keyframes codeLineIn {
   from {
     opacity: 0;
-    filter: blur(1.5px);
   }
   to {
     opacity: 1;
-    filter: blur(0);
   }
 }
 
@@ -85,7 +80,6 @@
   .groupReveal,
   .codeStreamLine {
     animation: none;
-    filter: none;
     transform: none;
     will-change: auto;
   }

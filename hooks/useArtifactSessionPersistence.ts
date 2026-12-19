@@ -15,6 +15,12 @@ export function useArtifactSessionPersistence() {
 
   return useCallback(
     async (messageId: string, artifact: MessageArtifact) => {
+      const state = useChatStore.getState();
+      if (!state.historyReady || state.isStreaming ||
+          !state.messages.some(m => m.id === messageId && m.artifact?.id === artifact.id)) {
+        toast.info("Aguarde o histórico terminar de atualizar para responder ao quiz.");
+        return;
+      }
       updateMessage(messageId, { artifact });
 
       const { activeConversationId, messages } = useChatStore.getState();
@@ -24,6 +30,8 @@ export function useArtifactSessionPersistence() {
         await withConversationPersistenceRetry(() =>
           saveConversationMessages(activeConversationId, messages)
         );
+        queryClient.setQueryData(conversationKeys.detail(activeConversationId),
+          (old: import("@/types").Conversation | undefined) => old && { ...old, messages });
         queryClient.invalidateQueries({ queryKey: conversationKeys.lists() });
         queryClient.invalidateQueries({
           queryKey: conversationKeys.detail(activeConversationId),

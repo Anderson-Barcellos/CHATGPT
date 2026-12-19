@@ -100,11 +100,22 @@ describe("QuickActionsBar audio entry point", () => {
         "Gemini Live · Charon",
       ]);
       expect(engines[0].getAttribute("aria-pressed")).toBe("true");
+      const profile = () => container.querySelector('[data-slot="reading-profile"]')?.textContent;
+      expect(profile()).toBe("Charon da fronteira · Causo de roda de mate");
       await act(async () => engines[1].click());
       expect(engines.map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+      expect(profile()).toBe("Charon normal · Causo de roda de mate");
+      await act(async () => {
+        localStorage.setItem("gaucho:gemini-tts:v2", JSON.stringify({ persona: "tecnica" }));
+        window.dispatchEvent(new Event("gaucho:gemini-tts-settings"));
+      });
+      expect(profile()).toBe("Charon normal · Fronteira Técnica");
+      await act(async () => engines[0].click());
+      expect(profile()).toBe("Charon da fronteira · Fronteira Técnica");
       expect(assistantTts.togglePlay).not.toHaveBeenCalled();
     } finally {
       await act(async () => root.unmount());
+      localStorage.removeItem("gaucho:gemini-tts:v2");
     }
   });
 });

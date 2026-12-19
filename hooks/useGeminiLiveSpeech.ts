@@ -3,13 +3,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { readGeminiTtsSettings } from "@/hooks/useGeminiTtsSettings";
 import { describeAudioPlayError, primeBrowserAudio } from "@/lib/tts/browserAudio";
-import { GEMINI_TTS_TEXT_LIMIT } from "@/lib/tts/geminiTts";
+import { GEMINI_TTS_TEXT_LIMIT, type GeminiTtsSettings } from "@/lib/tts/geminiTts";
 import { sanitizeSpeechText } from "@/lib/tts/speechText";
 import { apiUrl } from "@/lib/utils";
 
 type SpeechStatus = "idle" | "connecting" | "ready" | "speaking" | "paused" | "completed" | "error";
 type SpeechState = {
   status: SpeechStatus;
+  readingSettings: GeminiTtsSettings | null;
   firstAudioMs: number | null;
   error: string | null;
   /** Endereço do MP3 completo; só existe depois que a geração terminou. */
@@ -28,6 +29,7 @@ type SpeechState = {
   bufferedTime: number;
 };
 const idle: SpeechState = {
+  readingSettings: null,
   status: "idle", firstAudioMs: null, error: null, audioUrl: null, generating: false, generationError: null, drift: false,
   currentTime: 0, duration: 0, durationEstimated: false, bufferedTime: 0,
 };
@@ -234,7 +236,8 @@ export function useGeminiLiveSpeech() {
     };
     sessionRef.current = session;
     const { signal } = session.request;
-    setState({ ...idle, status: "connecting", generating: true });
+    const settings = readGeminiTtsSettings();
+    setState({ ...idle, status: "connecting", generating: true, readingSettings: settings });
 
     try {
       const text = sanitizeSpeechText(input.text, { preserveParagraphs: true });
@@ -243,7 +246,7 @@ export function useGeminiLiveSpeech() {
       const response = await fetch(apiUrl("/api/tts/gemini/live"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, ...readGeminiTtsSettings() }),
+        body: JSON.stringify({ text, ...settings }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
       });
       const result = await response.json().catch(() => null) as { id?: string; estimatedSeconds?: number; error?: string } | null;
