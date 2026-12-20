@@ -1,10 +1,12 @@
 import OpenAI from "openai";
+import { NEON, SOL_RESERVE, requestNeon } from "@/lib/server/neonResearch";
 import type { PulseRun, PulseTask } from "@/lib/pulse/types";
 import {
   resolvePulseExecutionProfile,
   type PulseExecutionProfile,
 } from "@/lib/pulse/config";
 import { buildPulseSystemPrompt } from "@/lib/pulse/context";
+import { COVER_PHOTOGRAPHY_DIRECTION } from "@/lib/coverPhotography";
 import { createOpenAIClient } from "@/lib/server/chatRequest";
 import {
   extractResponseOutput,
@@ -76,16 +78,14 @@ async function generatePulseOpeningImage(params: {
   content: string;
 }): Promise<{ imageBase64?: string; imageMimeType?: string }> {
   const prompt = [
-    `Gere uma imagem conceitual de abertura para a rotina Pulse "${params.task.title}".`,
-    "A imagem deve ser editorial, limpa, sofisticada e sem texto legivel.",
+    `Rotina Pulse: "${params.task.title}".`,
     "Use como base estes temas do resultado:",
     params.content.slice(0, 1600),
   ].join("\n\n");
 
   const response = await params.openai.responses.create({
     model: DEFAULT_IMAGE_REQUEST_MODEL,
-    instructions:
-      "Tu geras somente uma imagem de abertura para um card Pulse. Nao escrevas explicacao textual.",
+    instructions: `Gere somente a capa do cartão Pulse, sem explicação textual. ${COVER_PHOTOGRAPHY_DIRECTION}`,
     input: [
       {
         role: "user",
@@ -137,7 +137,7 @@ async function executeTask(task: PulseTask): Promise<PulseRun> {
   const { run, profile } = await claimTask(task);
   try {
     const client = createOpenAIClient();
-    if (!client) {
+    if (!client && profile.model !== NEON) {
       const failed = await finishPulseRun(run.id, {
         status: "failed",
         title: task.title,
@@ -155,101 +155,106 @@ async function executeTask(task: PulseTask): Promise<PulseRun> {
   }
 }
 
+type PulseOutput = Pick<PulseRun, "content" | "citations" | "imageBase64" | "imageMimeType" | "error" | "responseId">;
+
+async function runOpenAI(
+  openai: OpenAI, task: PulseTask, profile: PulseExecutionProfile, instructions: string, reserve = false
+): Promise<PulseOutput> {
+  const response = await openai.responses.create({
+    model: profile.model,
+    instructions: `${instructions}\n\nDireção visual só para a capa: ${COVER_PHOTOGRAPHY_DIRECTION}`,
+    input: buildPulseInput(task),
+    max_output_tokens: getPulseMaxOutputTokens(),
+    reasoning: { effort: profile.reasoningEffort },
+    text: { verbosity: profile.model === "gpt-6-astra" ? "medium" : "high" },
+    tools: [
+      {
+        type: "web_search_preview",
+        search_context_size: "medium",
+        user_location: { type: "approximate", country: "BR" },
+      },
+      {
+        type: "image_generation",
+        model: DEFAULT_IMAGE_MODEL,
+        quality: "high",
+        size: "auto",
+        background: "auto",
+        output_format: "png",
+      },
+    ],
+  }, ...reserve ? [{ maxRetries: 0 }] as const : []);
+
+  const patch = responseToMessagePatch(response);
+  const output = extractResponseOutput(response);
+  return {
+    content: output.content || (patch.streamStatus === "completed" ? patch.content || "" : ""),
+    citations: patch.citations ?? output.citations ?? [],
+    imageBase64: patch.imageBase64 ?? output.imageBase64,
+    imageMimeType: patch.imageMimeType ?? output.imageMimeType,
+    responseId: response.id,
+    ...(patch.streamStatus !== "completed" && {
+      error: pulseFailureMessage(response, patch.content || "A execução Pulse não retornou resposta final."),
+    }),
+  };
+}
+
 async function completeClaimedRun(
   task: PulseTask,
   run: PulseRun,
   profile: PulseExecutionProfile,
-  openai: OpenAI
+  openai: OpenAI | null
 ): Promise<PulseRun> {
+  let modelUsed = profile.model;
+  let output: PulseOutput;
   try {
     const instructions = await buildPulseSystemPrompt(task);
-    const response = await openai.responses.create({
-      model: profile.model,
-      instructions,
-      input: buildPulseInput(task),
-      max_output_tokens: getPulseMaxOutputTokens(),
-      reasoning: { effort: profile.reasoningEffort },
-      text: { verbosity: profile.model === "gpt-6-astra" ? "medium" : "high" },
-      tools: [
-        {
-          type: "web_search_preview",
-          search_context_size: "medium",
-          user_location: { type: "approximate", country: "BR" },
-        },
-        {
-          type: "image_generation",
-          model: DEFAULT_IMAGE_MODEL,
-          quality: "high",
-          size: "auto",
-          background: "auto",
-          output_format: "png",
-        },
-      ],
-    });
-
-    const patch = responseToMessagePatch(response);
-    const output = extractResponseOutput(response);
-    const finalContent =
-      output.content || (patch.streamStatus === "completed" ? patch.content || "" : "");
-    const fallbackImage: { imageBase64?: string; imageMimeType?: string } =
-      patch.streamStatus === "completed" && !output.imageBase64 && finalContent.trim()
-        ? await generatePulseOpeningImage({ openai, task, content: finalContent }).catch(
-            (error) => {
-              console.warn("[pulse] Falha ao gerar imagem fallback:",
-                error instanceof Error ? error.message : "Falha desconhecida");
-              return {};
-            }
-          )
-        : {};
-    const completed = await finishPulseRun(run.id, {
-      status: patch.streamStatus === "completed" ? "completed" : "failed",
-      title: derivePulseRunTitle(finalContent, task.title),
-      taskTitle: task.title,
-      content: finalContent,
-      citations: patch.citations ?? output.citations ?? [],
-      ...(patch.imageBase64 || output.imageBase64 || fallbackImage.imageBase64
-        ? {
-            imageBase64:
-              patch.imageBase64 ?? output.imageBase64 ?? fallbackImage.imageBase64,
-          }
-        : {}),
-      ...(patch.imageMimeType || output.imageMimeType || fallbackImage.imageMimeType
-        ? {
-            imageMimeType:
-              patch.imageMimeType ?? output.imageMimeType ?? fallbackImage.imageMimeType,
-          }
-        : {}),
-      responseId: response.id,
-      completedAt: new Date().toISOString(),
-      ...(patch.streamStatus === "completed" &&
-        !(patch.imageBase64 || output.imageBase64 || fallbackImage.imageBase64)
-        ? { error: "O texto foi concluído, mas não foi possível gerar a imagem de cabeçalho." }
-        : {}),
-      ...(patch.streamStatus !== "completed"
-        ? {
-            error: pulseFailureMessage(
-              response,
-              patch.content || "A execução Pulse não retornou resposta final."
-            ),
-          }
-        : {}),
-    });
-    await advancePulseTask(task, run.id);
-    return completed ?? run;
+    if (modelUsed === NEON) {
+      try {
+        const neon = await requestNeon({
+          instructions: instructions + "\nA capa será criada separadamente. Escreva só o texto. Use Google Search para pesquisas e cite as fontes.",
+          input: task.executionPrompt, effort: profile.reasoningEffort, maxTokens: getPulseMaxOutputTokens(),
+        });
+        if (neon.searched && !neon.citations.length) throw new Error("Pesquisa sem citações.");
+        output = { content: neon.text, citations: neon.citations };
+      } catch {
+        modelUsed = SOL_RESERVE;
+        if (!openai) throw new Error(OPENAI_KEY_MISSING);
+        output = await runOpenAI(openai, task, { ...profile, model: modelUsed }, instructions, true);
+      }
+    } else {
+      if (!openai) throw new Error(OPENAI_KEY_MISSING);
+      output = await runOpenAI(openai, task, profile, instructions);
+    }
   } catch (error) {
-    const message =
-      error instanceof Error ? error.message : "Falha ao executar rotina Pulse.";
-    const failed = await finishPulseRun(run.id, {
-      status: "failed",
-      title: task.title,
-      taskTitle: task.title,
-      content: "",
-      error: message,
-      completedAt: new Date().toISOString(),
-    });
-    await advancePulseTask(task, run.id);
-    return failed ?? run;
+    output = {
+      content: "", citations: [],
+      error: modelUsed !== profile.model
+        ? "Não foi possível executar com Gemini 4 Neon nem com GPT-6.1 Sol."
+        : error instanceof Error ? error.message : "Falha ao executar rotina Pulse.",
+    };
   }
+
+  // Uma falha na fotografia nunca reexecuta o texto nem troca o autor.
+  if (!output.error && !output.imageBase64 && openai && output.content.trim()) {
+    try {
+      Object.assign(output, await generatePulseOpeningImage({ openai, task, content: output.content }));
+    } catch {
+      console.warn("[pulse] Capa indisponível.");
+    }
+  }
+  const completed = await finishPulseRun(run.id, {
+    ...output, modelUsed,
+    ...(profile.model === NEON && modelUsed === SOL_RESERVE && { fallbackFrom: NEON }),
+    status: output.error ? "failed" : "completed",
+    title: derivePulseRunTitle(output.content, task.title),
+    taskTitle: task.title,
+    completedAt: new Date().toISOString(),
+    ...(!output.error && !output.imageBase64 && {
+      error: "O texto foi concluído, mas não foi possível gerar a imagem de cabeçalho.",
+    }),
+  });
+  await advancePulseTask(task, run.id);
+  return completed ?? run;
 }
 
 export async function runDuePulseTasks(now = new Date()) {
@@ -288,7 +293,7 @@ export async function startPulseTaskNow(task: PulseTask): Promise<PulseRun> {
   await recoverOrphanedPulseRuns(activeRunIds);
   const { run, profile } = await claimTask(task);
   const client = createOpenAIClient();
-  if (!client) {
+  if (!client && profile.model !== NEON) {
     activeRunIds.delete(run.id);
     await finishPulseRun(run.id, {
       status: "failed",

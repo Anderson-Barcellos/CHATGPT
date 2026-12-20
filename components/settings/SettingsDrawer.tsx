@@ -26,6 +26,7 @@ import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { toast } from "sonner";
 import { useSettingsStore } from "@/stores/settingsStore";
 import { useUIStore } from "@/stores/uiStore";
+import { CHAT_IMAGE_SIZES } from "@/lib/chat/imageSettings";
 import { useMemories } from "@/hooks/useMemories";
 import { useMemorySuggestions } from "@/hooks/useMemorySuggestions";
 import { useCustomInstructions } from "@/hooks/useCustomInstructions";
@@ -51,13 +52,6 @@ import { ChatModelCatalogSettings } from "./ChatModelCatalogSettings";
 import { ChatInstructionsSettings, type ChatInstructionsDraft } from "./ChatInstructionsSettings";
 import { MEMORY_CATEGORIES } from "@/types";
 import type { Memory, MemorySuggestion } from "@/types";
-
-const IMAGE_SIZES = [
-  { id: "1024x1024", label: "Quadrada 1024" },
-  { id: "1536x1024", label: "Paisagem 1536x1024" },
-  { id: "1024x1536", label: "Retrato 1024x1536" },
-  { id: "auto", label: "Auto" },
-];
 
 const IMAGE_QUALITIES = [
   { id: "low", label: "Baixa" },
@@ -716,44 +710,42 @@ export function SettingsDrawer({ isOpen, onClose }: SettingsDrawerProps) {
                   </>
                 )}
 
-                {activeMode === "image" && (
-                  <div className="space-y-3">
-                    <h3 className="flex items-center gap-1.5 text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
-                      <ImageIcon className="h-3 w-3" />
-                      Geração de Imagem
-                    </h3>
-                    <div className="gc-refined-panel space-y-2 rounded-[1.35rem] border p-[var(--gc-mobile-settings-card-pad)]">
-                      <label className="flex flex-col gap-1 text-xs">
-                        <span className="text-muted-foreground">Tamanho</span>
-                        <select
-                          value={imageSize}
-                          onChange={(e) => setImageSize(e.target.value)}
-                          className="gc-refined-soft-surface rounded-xl border px-3 py-2 text-[16px] outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
-                        >
-                          {IMAGE_SIZES.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              {s.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="flex flex-col gap-1 text-xs">
-                        <span className="text-muted-foreground">Qualidade</span>
-                        <select
-                          value={imageQuality}
-                          onChange={(e) => setImageQuality(e.target.value)}
-                          className="gc-refined-soft-surface rounded-xl border px-3 py-2 text-[16px] outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
-                        >
-                          {IMAGE_QUALITIES.map((q) => (
-                            <option key={q.id} value={q.id}>
-                              {q.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
+                <div className="space-y-3">
+                  <h3 className="flex items-center gap-1.5 text-micro font-semibold uppercase tracking-eyebrow text-muted-foreground">
+                    <ImageIcon className="h-3 w-3" />
+                    Geração de Imagem
+                  </h3>
+                  <div className="gc-refined-panel space-y-2 rounded-[1.35rem] border p-[var(--gc-mobile-settings-card-pad)]">
+                    <label className="flex flex-col gap-1 text-xs">
+                      <span className="text-muted-foreground">Tamanho</span>
+                      <select
+                        value={imageSize}
+                        onChange={(e) => setImageSize(e.target.value)}
+                        className="gc-refined-soft-surface rounded-xl border px-3 py-2 text-[16px] outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
+                      >
+                        {CHAT_IMAGE_SIZES.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label className="flex flex-col gap-1 text-xs">
+                      <span className="text-muted-foreground">Qualidade</span>
+                      <select
+                        value={imageQuality}
+                        onChange={(e) => setImageQuality(e.target.value)}
+                        className="gc-refined-soft-surface rounded-xl border px-3 py-2 text-[16px] outline-none focus:ring-2 focus:ring-primary/20 sm:text-xs"
+                      >
+                        {IMAGE_QUALITIES.map((q) => (
+                          <option key={q.id} value={q.id}>
+                            {q.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
                   </div>
-                )}
+                </div>
               </div>
             )}
 

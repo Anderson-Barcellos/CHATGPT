@@ -5,6 +5,7 @@ const getConversationMock = vi.fn();
 const updateConversationMock = vi.fn();
 const archiveConversationMock = vi.fn();
 const permanentlyDeleteConversationMock = vi.fn();
+const isAuthConfigurationValidMock = vi.fn();
 const isAuthEnabledMock = vi.fn();
 const isAuthenticatedRequestMock = vi.fn();
 
@@ -16,6 +17,7 @@ vi.mock("../data", () => ({
 }));
 
 vi.mock("@/lib/server/auth", () => ({
+  isAuthConfigurationValid: isAuthConfigurationValidMock,
   isAuthEnabled: isAuthEnabledMock,
   isAuthenticatedRequest: isAuthenticatedRequestMock,
 }));
@@ -23,6 +25,7 @@ vi.mock("@/lib/server/auth", () => ({
 describe("/api/conversations/[id] route", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    isAuthConfigurationValidMock.mockReturnValue(true);
     isAuthEnabledMock.mockReturnValue(false);
     isAuthenticatedRequestMock.mockResolvedValue(true);
   });
@@ -113,6 +116,32 @@ describe("/api/conversations/[id] route", () => {
       code: "invalid_workspace_payload",
     });
     expect(updateConversationMock).not.toHaveBeenCalled();
+  });
+
+  it("rejeita JSON truncado sem gravar nem retornar sucesso", async () => {
+    const { PUT } = await import("./route");
+    const response = await PUT(new NextRequest("http://localhost/api/conversations/conv-1", {
+      method: "PUT", body: '{"messages":[{"imageBase64":"imagem-cortada',
+    }), { params: Promise.resolve({ id: "conv-1" }) });
+    expect(response.status).toBe(400);
+    expect(updateConversationMock).not.toHaveBeenCalled();
+  });
+
+  it("nega leitura e alteração com autenticação inválida ou sem sessão", async () => {
+    const { GET, PUT, DELETE } = await import("./route");
+    const url = "http://localhost/api/conversations/conv-1";
+    const context = { params: Promise.resolve({ id: "conv-1" }) };
+    isAuthConfigurationValidMock.mockReturnValue(false);
+    expect((await GET(new NextRequest(url), context)).status).toBe(503);
+    isAuthConfigurationValidMock.mockReturnValue(true);
+    isAuthEnabledMock.mockReturnValue(true);
+    isAuthenticatedRequestMock.mockResolvedValue(false);
+    expect((await GET(new NextRequest(url), context)).status).toBe(401);
+    expect((await PUT(new NextRequest(url, { method: "PUT", body: "{}" }), context)).status).toBe(401);
+    expect((await DELETE(new NextRequest(url, { method: "DELETE" }), context)).status).toBe(401);
+    expect(getConversationMock).not.toHaveBeenCalled();
+    expect(updateConversationMock).not.toHaveBeenCalled();
+    expect(archiveConversationMock).not.toHaveBeenCalled();
   });
 
   it("archives by default without invoking permanent deletion", async () => {

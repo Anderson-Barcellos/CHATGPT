@@ -48,12 +48,14 @@ describe("Pulse model selector", () => {
       "gpt-6-astra",
       "gpt-6-luna",
       "gpt-5.6-sol",
+      "gemini-4-neon",
     ]);
     expect(PulsePanelModule.PULSE_MODEL_OPTIONS[0].label).toContain("padrão");
   });
 
   it("rotula os dois Sol separados e mantém o rótulo histórico dos runs com Grok", () => {
     const { pulseModelLabel } = PulsePanelModule;
+    expect(pulseModelLabel("gemini-4-neon")).toBe("Gemini 4 Neon · Medium");
 
     expect(pulseModelLabel("gpt-6.1-sol", "medium")).toBe("Sol 6.1 · Medium");
     expect(pulseModelLabel("gpt-5.6-sol", "high")).toBe("Sol 5.6 · High");

@@ -21,8 +21,8 @@ let status: Status | null;
 let playSpy: MockInstance<() => Promise<void>>;
 let pauseSpy: MockInstance<() => void>;
 
-function Probe() {
-  const speech = useGeminiLiveSpeech();
+function Probe({ fromChatMessage = false }: { fromChatMessage?: boolean }) {
+  const speech = useGeminiLiveSpeech(fromChatMessage);
   useEffect(() => { latest = speech; });
   return null;
 }
@@ -89,6 +89,7 @@ describe("leitura contínua Gemini Live no navegador", () => {
     const [create] = of("POST");
     expect(create.url.endsWith("/api/tts/gemini/live")).toBe(true);
     expect(create.body).toMatchObject({ text: "Título\n\nSegundo parágrafo.", persona: "causo", pace: "calmo" });
+    expect(create.body).not.toHaveProperty("surface");
     expect(audio().getAttribute("src")).toMatch(new RegExp(`/api/tts/gemini/live/${id}$`));
     expect(playSpy).toHaveBeenCalledTimes(1);
     expect(latest!.status).toBe("connecting");
@@ -98,6 +99,13 @@ describe("leitura contínua Gemini Live no navegador", () => {
     expect(latest!.status).toBe("speaking");
     expect(latest!.firstAudioMs).not.toBeNull();
     expect(latest!.canDownload).toBe(false);
+  });
+
+  it("identifica a leitura aberta em um balão sem alterar as preferências", async () => {
+    await act(async () => root!.render(createElement(Probe, { fromChatMessage: true })));
+    localStorage.setItem("gaucho:gemini-tts:v2", JSON.stringify({ persona: "tecnica", expressiveness: "alta" }));
+    await begin();
+    expect(of("POST")[0].body).toMatchObject({ surface: "chat-message", persona: "tecnica", expressiveness: "alta" });
   });
 
   it("acompanha o que já foi gerado e libera salvar quando a leitura fica pronta", async () => {

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { addRateLimitHeaders, checkRateLimit } from "@/lib/security/rateLimit";
+import { APP_CONTENT_SECURITY_POLICY } from "@/lib/security/contentSecurityPolicy";
 import {
   isAuthConfigurationValid,
   isAuthEnabled,
@@ -86,23 +87,6 @@ function buildLoginUrl(request: NextRequest): URL {
   return new URL(`${BASE_PATH}/login`, request.url);
 }
 
-const APP_CONTENT_SECURITY_POLICY = [
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' blob:",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: https: blob:",
-  "media-src 'self' blob: data:",
-  "font-src 'self' data:",
-  "connect-src 'self' https://api.openai.com https://vercel.live wss:",
-  "frame-src 'self'",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-  "frame-ancestors 'none'",
-  "upgrade-insecure-requests",
-].join("; ");
-
 export function getSecurityContentSecurityPolicy(): string {
   return APP_CONTENT_SECURITY_POLICY;
 }
@@ -184,6 +168,8 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff|woff2|ttf|eot|map)$).*)",
+    // O detalhe da conversa autentica na rota e não passa pelo buffer do Proxy,
+    // que trunca snapshots com imagens. Seus cabeçalhos são definidos no Next.
+    "/((?!_next/static|_next/image|favicon.ico|api/conversations/[^/]+$|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff|woff2|ttf|eot|map)$).*)",
   ],
 };

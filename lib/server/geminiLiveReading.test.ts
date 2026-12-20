@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   GeminiLiveError,
+  connectGeminiLive,
   discardGeminiLiveReading,
   geminiLiveByteAt,
   geminiLiveInstruction,
@@ -15,6 +16,12 @@ import {
   type LiveEvents,
 } from "@/lib/server/geminiLiveReading";
 import { normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
+
+const sdkConnect = vi.hoisted(() => vi.fn());
+vi.mock("@google/genai", () => ({
+  GoogleGenAI: class { live = { connect: sdkConnect }; },
+  Modality: { AUDIO: "AUDIO" },
+}));
 
 const settings = normalizeGeminiTtsSettings({});
 const second = Buffer.alloc(48_000, 1);
@@ -362,6 +369,28 @@ describe("leitura contínua com o Gemini Live", () => {
 });
 
 describe("direção e conferência da leitura ao vivo", () => {
+  it.each([false, true])("mantém o Charon e usa Gemini 4 com pt-BR só nos balões: %s", async (fromChatMessage) => {
+    const sendClientContent = vi.fn();
+    sdkConnect.mockReset().mockResolvedValue({ sendClientContent, close: vi.fn() });
+    const instruction = geminiLiveInstruction(settings);
+    const events = {
+      onAudio: vi.fn(), onTranscript: vi.fn(), onGenerationComplete: vi.fn(), onTurnComplete: vi.fn(), onClose: vi.fn(),
+    };
+    const connection = await connectGeminiLive({ apiKey: "chave", instruction, events, fromChatMessage });
+    expect(sdkConnect).toHaveBeenCalledWith(expect.objectContaining({
+      model: fromChatMessage ? "gemini-4-live" : "gemini-3.8-live",
+      config: expect.objectContaining({
+        speechConfig: {
+          voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } },
+          ...(fromChatMessage ? { languageCode: "pt-BR" } : {}),
+        },
+        systemInstruction: instruction,
+      }),
+    }));
+    connection.send("Texto literal.");
+    expect(sendClientContent).toHaveBeenCalledWith({ turns: [{ role: "user", parts: [{ text: "Texto literal." }] }], turnComplete: true });
+  });
+
   it("manda o Live ler ao pé da letra com a direção do jeito de ler escolhido", () => {
     const instruction = geminiLiveInstruction(normalizeGeminiTtsSettings({ persona: "causo", pace: "calmo" }));
     expect(instruction).toContain("leia em voz alta exatamente o texto recebido");

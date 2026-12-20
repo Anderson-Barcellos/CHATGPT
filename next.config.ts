@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { APP_CONTENT_SECURITY_POLICY } from "./lib/security/contentSecurityPolicy";
 
 const nextConfig: NextConfig = {
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
@@ -60,6 +61,10 @@ const nextConfig: NextConfig = {
 
   headers: async () => {
     return [
+      {
+        source: "/api/conversations/:id",
+        headers: [{ key: "Content-Security-Policy", value: APP_CONTENT_SECURITY_POLICY }],
+      },
       {
         source: "/:path*",
         headers: [

@@ -33,6 +33,7 @@ import {
   readablePulseError,
   runPulseTaskNow,
   waitForPulseRunCompletion,
+  updatePulseTaskModel,
   updatePulseTaskStatus,
 } from "@/lib/pulse/pulseApi";
 import type {
@@ -95,10 +96,12 @@ export const PULSE_MODEL_OPTIONS: ReadonlyArray<{ value: PulseModel; label: stri
   { value: "gpt-6-astra", label: "GPT-6 Astra" },
   { value: "gpt-6-luna", label: "GPT-6 Luna" },
   { value: "gpt-5.6-sol", label: "GPT-5.6 Sol" },
+  { value: "gemini-4-neon", label: "Gemini 4 Neon" },
 ];
 
 // Runs antigos guardam o modelo da época (6 Sol, Terra, Grok); o rótulo preserva esse histórico.
 const PULSE_MODEL_LABELS: Record<string, string> = {
+  "gemini-4-neon": "Gemini 4 Neon",
   "gpt-6-astra": "Astra",
   "gpt-6.1-sol": "Sol 6.1",
   "gpt-5.6-sol": "Sol 5.6",
@@ -233,6 +236,7 @@ function PulseRunCard({
             {run.modelUsed && (
               <p className="mt-1 text-micro font-medium text-primary/80">
                 {pulseModelLabel(run.modelUsed, run.reasoningEffort)}
+                {run.fallbackFrom && " · Reserva do Gemini 4 Neon"}
               </p>
             )}
           </div>
@@ -446,12 +450,42 @@ export function PulseActivityPanelV2() {
   );
 }
 
+function PulseModelSelect({ value, onChange, disabled = false }: {
+  value: PulseModel;
+  onChange: (model: PulseModel) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label className="block space-y-1 text-micro text-muted-foreground" onClick={(event) => event.stopPropagation()}>
+      <span>Modelo da rotina</span>
+      <select
+        aria-label="Modelo da rotina"
+        value={value}
+        disabled={disabled}
+        onKeyDown={(event) => event.stopPropagation()}
+        onChange={(event) => onChange(event.target.value as PulseModel)}
+        className="h-11 w-full rounded-md border border-[color:var(--gc-border-soft)] bg-[var(--gc-surface-panel)] px-2 text-base text-foreground md:h-8 md:text-xs"
+      >
+        {PULSE_MODEL_OPTIONS.map((option) => (
+          <option key={option.value} value={option.value}>{option.label}</option>
+        ))}
+      </select>
+      <span className="block text-micro text-muted-foreground/75">
+        {value === "gemini-4-neon"
+          ? "O Google recebe a rotina e o contexto pessoal do Pulse. Se o Neon falhar, o GPT-6.1 Sol assume."
+          : "A escolha fica salva nesta rotina."}
+      </span>
+    </label>
+  );
+}
+
 function PulseTaskCard({
   task,
   isRunning,
   isExpanded,
   onRun,
   onToggleStatus,
+  onModelChange,
   onToggleExpanded,
   onDelete,
 }: {
@@ -461,8 +495,10 @@ function PulseTaskCard({
   onRun: (taskId: string) => void;
   onToggleExpanded: (taskId: string) => void;
   onToggleStatus: (task: PulseTask) => void;
+  onModelChange: (taskId: string, model: PulseModel) => Promise<void>;
   onDelete: (taskId: string) => void;
 }) {
+  const [savingModel, setSavingModel] = useState(false);
   const stopCardToggle = (event: MouseEvent) => {
     event.stopPropagation();
   };
@@ -533,6 +569,14 @@ function PulseTaskCard({
           <p className="text-caption leading-relaxed text-muted-foreground/85">
             {task.prompt}
           </p>
+          <div className="mt-3">
+            <PulseModelSelect value={task.model} disabled={isRunning || savingModel}
+              onChange={async (model) => {
+                setSavingModel(true);
+                try { await onModelChange(task.id, model); }
+                finally { setSavingModel(false); }
+              }} />
+          </div>
 
           <div className="mt-3 flex flex-wrap justify-end gap-2">
             <Button
@@ -543,6 +587,7 @@ function PulseTaskCard({
                 stopCardToggle(event);
                 onToggleStatus(task);
               }}
+              disabled={savingModel}
               className="h-7 rounded-md px-2"
             >
               {task.status === "active" ? (
@@ -559,7 +604,7 @@ function PulseTaskCard({
                 stopCardToggle(event);
                 onRun(task.id);
               }}
-              disabled={isRunning}
+              disabled={isRunning || savingModel}
               className="h-7 rounded-md px-2"
             >
               {isRunning ? (
@@ -893,27 +938,9 @@ export function PulsePanelV2() {
                 </label>
               </div>
 
-              <label className="block space-y-1 text-micro text-muted-foreground">
-                <span>Modelo da rotina</span>
-                <select
-                  value={form.model}
-                  onChange={(event) =>
-                    setForm((current) =>
-                      current
-                        ? { ...current, model: event.target.value as PulseModel }
-                        : current
-                    )
-                  }
-                  className="h-8 w-full rounded-md border border-[color:var(--gc-border-soft)] bg-[var(--gc-surface-panel)] px-2 text-xs text-foreground"
-                >
-                  {PULSE_MODEL_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>{option.label}</option>
-                  ))}
-                </select>
-                <span className="block text-micro text-muted-foreground/75">
-                  Todos usam reasoning medium e verbosity high; a escolha fica salva nesta rotina.
-                </span>
-              </label>
+              <PulseModelSelect value={form.model} onChange={(model) =>
+                setForm((current) => current ? { ...current, model } : current)
+              } />
 
               {form.recurrenceType === "weekly" && (
                 <label className="block space-y-1 text-micro text-muted-foreground">
@@ -1008,6 +1035,15 @@ export function PulsePanelV2() {
                 onRun={handleRun}
                 onToggleExpanded={handleToggleExpanded}
                 onToggleStatus={handleToggleStatus}
+                onModelChange={async (taskId, model) => {
+                  try {
+                    const saved = await updatePulseTaskModel(taskId, model);
+                    setTasks((current) => current.map((item) => item.id === saved.id ? saved : item));
+                    toast.success("Modelo da rotina atualizado.");
+                  } catch (error) {
+                    toast.error(readablePulseError(error, "Não consegui salvar o modelo."));
+                  }
+                }}
                 onDelete={handleDelete}
               />
             ))

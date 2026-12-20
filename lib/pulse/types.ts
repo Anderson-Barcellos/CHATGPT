@@ -10,6 +10,7 @@ export const PULSE_MODELS = [
   "gpt-6.1-sol",
   "gpt-6-luna",
   "gpt-5.6-sol",
+  "gemini-4-neon",
 ] as const;
 /** Identificador legado aceito ao ler rotinas já persistidas; nunca é oferecido. */
 export type PulseModel =
@@ -65,6 +66,7 @@ export interface PulseRun {
   title: string;
   taskTitle?: string;
   modelUsed?: string;
+  fallbackFrom?: "gemini-4-neon";
   reasoningEffort?: PulseExecutionReasoningEffort;
   content: string;
   imageBase64?: string;

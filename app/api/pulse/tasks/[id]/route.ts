@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsonError } from "@/lib/api/errors";
 import { readJsonWithLimit } from "@/lib/server/readJsonWithLimit";
 import { requireAppAuth } from "@/lib/server/routeAuth";
-import { deletePulseTask, updatePulseTaskStatus } from "@/lib/pulse/store";
+import { deletePulseTask, updatePulseTaskModel, updatePulseTaskStatus } from "@/lib/pulse/store";
+import { PULSE_MODELS } from "@/lib/pulse/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -31,15 +32,24 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     });
   }
 
-  const status = body.value.status;
-  if (status !== "active" && status !== "paused") {
+  const { status, model } = body.value ?? {};
+  const choice = PULSE_MODELS.find((id) => id === model);
+  if (model !== undefined && (!choice || status !== undefined)) {
+    return jsonError(400, "Invalid pulse task model", {
+      message: "Escolha um modelo válido sem alterar o status no mesmo pedido.",
+      code: "pulse_task_model_invalid",
+    });
+  }
+  if (!choice && status !== "active" && status !== "paused") {
     return jsonError(400, "Invalid pulse task status", {
       message: "Status precisa ser active ou paused.",
       code: "pulse_task_status_invalid",
     });
   }
 
-  const task = await updatePulseTaskStatus(id, status);
+  const task = choice
+    ? await updatePulseTaskModel(id, choice)
+    : await updatePulseTaskStatus(id, status === "active" ? "active" : "paused");
   if (!task) {
     return jsonError(404, "Pulse task not found", {
       message: "Rotina Pulse nao encontrada.",

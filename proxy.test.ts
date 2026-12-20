@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { getRateLimitConfig } from "@/lib/security/rateLimit";
 import {
+  config,
   getSecurityContentSecurityPolicy,
   proxy,
   shouldRateLimitPath,
@@ -95,6 +97,16 @@ describe("proxy rate limit routing", () => {
     const csp = getSecurityContentSecurityPolicy();
 
     expect(csp).toContain("default-src 'self'");
+  });
+
+  it("dispensa o buffer do Proxy apenas no detalhe da conversa", () => {
+    const matches = (pathname: string) => unstable_doesMiddlewareMatch({
+      config, nextConfig: { basePath: "/chat" }, url: `http://localhost/chat${pathname}`,
+    });
+    expect(matches("/api/conversations/conversa-1")).toBe(false);
+    expect(matches("/api/conversations/conversa-1/restore")).toBe(true);
+    expect(matches("/api/conversations")).toBe(true);
+    expect(matches("/api/chat")).toBe(true);
   });
 
   it("não deixa configuração inválida abrir rotas públicas de autenticação", async () => {

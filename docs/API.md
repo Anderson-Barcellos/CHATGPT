@@ -84,7 +84,7 @@ Os identificadores legados `grok-4.7` e `gpt-5.4-mini` resolvem para `gpt-6-luna
 
 Ferramentas injetadas pelo backend:
 
-- `image_generation` com `gpt-image-2.6-sunburst`, `partial_images: 2`, `output_format: png`, apenas em `responseMode="default"`.
+- `image_generation` com `gpt-image-2.6-sunburst`, `partial_images: 2` no streaming, `output_format: png`, apenas em `responseMode="default"`. Sem `imageSize`, usa `3840x2160`; valores explícitos (incluindo `"auto"`, `"2160x3840"` e `"2880x2880"`) são encaminhados à ferramenta. `imageQuality` continua com padrão `high`.
 - `web_search_preview` com localização aproximada `BR` e contexto `medium`, em modos não-quiz.
 - `remember_memory` e `search_memory` apenas em `responseMode="default"`, com até duas rodadas de function-call/output para salvar memórias explícitas ou recuperar contexto histórico quando o usuário pedir.
 - `code_interpreter` apenas quando `codeInterpreterEnabled=true` e o modelo suporta.
@@ -153,6 +153,8 @@ abrir, ao voltar para aba visível e ao carregar conversas com job pendente.
 Novos jobs são sempre OpenAI. Jobs `xai-*` criados antes de 2026-10-13 só são finalizados: cancel marca cancelado; sync e reconcile marcam um job ainda em andamento como interrompido, sem reenviar a chamada. Jobs legados sem provider continuam sendo OpenAI.
 
 ## Descobrir IA
+
+Na atualização manual e na automática, `job.modelUsed` identifica a última tentativa de curadoria (`gemini-4-neon` ou `gpt-6.1-sol`). A troca para Sol preserva `job.fallbackFrom: "gemini-4-neon"`. Ambos são opcionais; não se infere o autor de matérias antigas pelo último job.
 
 Página autenticada `/discover`, sob o base path `/chat`. O feed fica em `data/discover.json`; imagens geradas ficam em `data/discover-images/<id>.png`, servidas somente por rota autenticada. Os dados do Studio e do Pulse permanecem separados.
 
@@ -297,6 +299,8 @@ Limpa o cookie de autenticação.
 | `DELETE` | `/api/conversations/[id]?permanent=true` | Exclui permanentemente e retorna relatório de remoção |
 | `POST` | `/api/conversations/[id]/restore` | Restaura uma conversa arquivada |
 
+O detalhe da conversa autentica diretamente na rota, com os mesmos cabeçalhos de segurança, para que o buffer de 10 MiB do Proxy do Next não trunque snapshots com imagens 4K. Atualizações aceitam até 128 MiB de JSON; corpo inválido recebe `400` e acima do limite recebe `413`, sem gravação. A listagem e as demais rotas continuam passando pelo Proxy.
+
 **Arquivos:** `app/api/conversations/*`, `lib/storage/conversations.ts`, `lib/server/memory-v2/*`
 
 As semânticas de ciclo de vida valem nas duas autoridades. Por padrão, produção continua usando JSON. Se `MEMORY_V2_ENABLED=true`, as mesmas rotas usam exclusivamente SQLite em `data/memory-v2.sqlite` ou `MEMORY_V2_DATABASE_PATH`; não há dual-write. A fundação E1/E2 está integrada, mas a flag segue desligada e nenhum dado real foi migrado. O CLI `npm run memory:migrate` é dry-run por padrão e só persiste com `--apply`.
@@ -364,7 +368,7 @@ usa Orion/MP3 e aplica apenas `mode` e `speed`.
 | `POST` | `/api/realtime/tts-call` | Cria sessão SDP/WebRTC experimental com `gpt-realtime-2.1-mini` |
 | `POST` | `/api/tts/gemini` | Gera WAV PCM16 mono de 24 kHz com a voz e o jeito de ler pedidos (`voice`: `fronteira` ou `charon`; `persona`: `tecnica` ou `causo`; `pace`; `expressiveness`), com autenticação do app e chave server-side. Sem `voice`, usa a voz da fronteira; sem `persona`, conta causo |
 | `POST` | `/api/tts/gemini/mp3` | Recebe o WAV completo da leitura (corpo `audio/wav`, até 100 MB) e devolve MP3 mono convertido pelo ffmpeg local para salvar, com autenticação do app e sem chamar o Google |
-| `POST` | `/api/tts/gemini/live` | Abre uma leitura contínua com o Gemini Live (`{ text, persona?, pace?, expressiveness? }`, até 20.000 caracteres) e responde `{ id, parts, estimatedSeconds }`; `429` com duas leituras em andamento, `503` sem `GEMINI_API_KEY` |
+| `POST` | `/api/tts/gemini/live` | Abre uma leitura contínua com o Gemini Live (`{ text, surface?, persona?, pace?, expressiveness? }`, até 20.000 caracteres) e responde `{ id, parts, estimatedSeconds }`. Com `surface: "chat-message"`, usa Gemini 4 Live em pt-BR; sem esse marcador mantém 3.8 Live. `429` com duas leituras em andamento, `503` sem `GEMINI_API_KEY` |
 | `GET` | `/api/tts/gemini/live/[id]` | MP3 da leitura (128 kbps, mono, 24 kHz). Em andamento sai em fluxo, sem `Content-Length`; pronta, é arquivo com `Accept-Ranges: bytes`. `?from=<segundos>` começa a entrega naquele instante; `?download=1` devolve o arquivo inteiro com `Content-Disposition` (`409` antes do fim) |
 | `GET` | `/api/tts/gemini/live/[id]/status` | `{ state: "reading" \| "done" \| "error", error, seconds, estimatedSeconds, part, parts, drift }` |
 | `DELETE` | `/api/tts/gemini/live/[id]` | Descarta a leitura: fecha a sessão no Google e solta o áudio guardado; responde `204` |
@@ -417,7 +421,7 @@ Todas as rotas abaixo são privadas quando `AUTH_ENABLED=true`. O browser nunca 
 
 ## Pulse
 
-Capas usam `gpt-image-2.6-flare` pela Responses API. Se a resposta principal não traz imagem, uma chamada exclusiva força a ferramenta de imagem com Luna `low`. Resposta incompleta, vazia ou rejeitada nessa chamada preserva o texto (`status: completed`) e grava `error` com aviso de que a capa falhou, exibido pelo cartão existente. Não há regeneração automática dos históricos sem capa.
+Capas usam `gpt-image-2.6-flare` pela Responses API. As novas capas do Pulse e do Descobrir recebem instruções de fotografia editorial. No Pulse, se a resposta principal não traz imagem, uma chamada exclusiva força a ferramenta de imagem com Luna `low`. Resposta incompleta, vazia ou rejeitada nessa chamada preserva o texto (`status: completed`) e grava `error` com aviso de que a capa falhou, exibido pelo cartão existente. Não há regeneração automática dos históricos sem capa.
 
 Todas as rotas de Pulse são privadas quando `AUTH_ENABLED=true`, exceto o runner interno `/api/pulse/run-due`, que exige `Authorization: Bearer <PULSE_RUNNER_TOKEN>` (comparação em tempo constante), responde `503` se o token não estiver configurado, passa pelo rate limit do proxy e é usado pelo timer local do servidor. Não há fallback por hostname. A reivindicação de execução é atômica dentro do lock de `pulse-runs.json` (timer e disparo manual nunca abrem dois runs da mesma rotina), e todo run `running` que nenhum processo vivo reconhece (sobra de restart) é marcado `failed` com aviso no próximo tick do runner ou disparo manual; a rotina segue vencida e roda de novo no tick seguinte.
 
@@ -425,21 +429,23 @@ Nos balões do chat, o mini-player abre em **Gemini TTS · Charon** e também of
 
 O navegador chama o POST do Gemini TTS uma vez por parte da leitura (até 1.200 caracteres cada, duas em paralelo) e toca a primeira assim que chega; a rota continua aceitando textos maiores e os fatia no servidor. O POST do Gemini TTS aceita JSON `{ "text": "...", "pace": "calmo|natural|dinamico", "expressiveness": "suave|equilibrada|alta" }`. Após preparar o texto para leitura, o limite é 20.000 caracteres. Os padrões são cadência natural e expressividade equilibrada. O servidor envia texto e instruções de entonação em campos separados ao Google e reúne os trechos em `audio/wav` com `private, no-store`. Texto inválido retorna 400, limite ou saturação retorna 429, falha de geração retorna 502 e timeout retorna 504. O SoundCase busca o snapshot autenticado em `/source` e usa a mesma rota.
 
-O **Gemini Live · Charon** (`gemini-3.8-live`) faz leitura contínua. O servidor segura a sessão Live, manda o texto um parágrafo por turno na mesma sessão (parágrafo acima de 1.500 caracteres é fatiado em frases; troca de conexão a cada 6 minutos, antes do limite de 10 do Google), converte o PCM em MP3 e guarda os bytes em memória; o navegador toca o fluxo pelo elemento de áudio nativo. O Live gera a fala cerca de cinco vezes mais rápido do que ela dura, então a geração corre adiantada e segue com a escuta pausada ou parada. A voz é sempre o Charon pronto (as vozes remixadas são recusadas pelo Live) com a direção longa do jeito de ler escolhido. Como o Live é um modelo de conversa, o servidor confere cada turno. Quando a transcrição da fala é confiável (pelo menos 80% das palavras transcritas são do trecho) e mostra que o Live encerrou o turno antes do fim (menos de 85% das palavras do trecho, em ordem), o resto é enviado como novo turno a partir de onde a fala parou, até três vezes. Sem transcrição confiável, vale a duração: menos de 0,05 s de áudio por caractere é trecho encurtado. `drift` liga quando um trecho fica incompleto ou não pôde ser conferido. Palavra trocada e número lido errado não são detectados. Todas as rotas exigem a autenticação do app e respondem `private, no-store`. A leitura é descartada ao fechar o player, depois de 3 minutos sem consulta enquanto gera, ou 30 minutos depois de pronta; o estado mora só na memória do `chatgpt.service`, então um restart interrompe leituras em andamento.
+O **Gemini Live · Charon** faz leitura contínua. O servidor segura a sessão Live, manda o texto um parágrafo por turno na mesma sessão (parágrafo acima de 1.500 caracteres é fatiado em frases; troca de conexão a cada 6 minutos), converte o PCM em MP3 e guarda os bytes em memória; o navegador toca o fluxo pelo elemento de áudio nativo. A geração corre adiantada e segue com a escuta pausada ou parada. Nos balões usa `gemini-4-live` condicionado em pt-BR; Pulse e Descobrir mantêm `gemini-3.8-live`. A voz é sempre o Charon pronto, com a direção longa do jeito de ler escolhido. Como o Live é um modelo de conversa, o servidor confere cada turno. Quando a transcrição da fala é confiável (pelo menos 80% das palavras transcritas são do trecho) e mostra que o Live encerrou o turno antes do fim (menos de 85% das palavras do trecho, em ordem), o resto é enviado como novo turno a partir de onde a fala parou, até três vezes. Sem transcrição confiável, vale a duração: menos de 0,05 s de áudio por caractere é trecho encurtado. `drift` liga quando um trecho fica incompleto ou não pôde ser conferido. Palavra trocada e número lido errado não são detectados. Todas as rotas exigem a autenticação do app e respondem `private, no-store`. A leitura é descartada ao fechar o player, depois de 3 minutos sem consulta enquanto gera, ou 30 minutos depois de pronta; o estado mora só na memória do `chatgpt.service`, então um restart interrompe leituras em andamento.
 
-As execuções do Pulse usam `gpt-6.1-sol` + reasoning `medium` por padrão em rotinas novas e oferecem Astra, Luna e GPT-5.6 Sol. Rotinas salvas com 6 Sol/Terra rodam no 6.1 Sol e com mini/Grok no Luna; execuções históricas preservam o modelo gravado. O modelo e effort efetivos ficam registrados em cada execução. Astra fica em verbosity `medium`; os demais em `high`. A criação de rotina por texto usa Luna `low`. O prompt continua enxuto e a imagem continua OpenAI em chamada separada quando necessário. Overrides operacionais permanecem; identificadores incompatíveis com o provider devem falhar explicitamente.
+As execuções do Pulse usam `gpt-6.1-sol` + reasoning `medium` por padrão em rotinas novas e oferecem Astra, Luna, GPT-5.6 Sol e Gemini 4 Neon. Rotinas salvas com 6 Sol/Terra rodam no 6.1 Sol e com mini/Grok no Luna; execuções históricas preservam o modelo gravado. O modelo e effort efetivos ficam registrados em cada execução. Astra fica em verbosity `medium`; os demais OpenAI em `high`. A criação de rotina por texto usa Luna `low`. O prompt continua enxuto e a imagem continua OpenAI em chamada separada quando necessário. Overrides operacionais permanecem; identificadores incompatíveis com o provider devem falhar explicitamente.
 
 | Método | Rota | Função |
 |---|---|---|
 | `GET` | `/api/pulse/tasks` | Lista rotinas recorrentes |
 | `POST` | `/api/pulse/tasks/propose` | Interpreta prompt livre e devolve proposta editável de rotina |
 | `POST` | `/api/pulse/tasks` | Cria rotina recorrente diária, semanal ou mensal |
-| `PATCH` | `/api/pulse/tasks/[id]` | Ativa ou pausa rotina |
+| `PATCH` | `/api/pulse/tasks/[id]` | Altera somente `{ status: "paused" ou "active" }` ou somente `{ model }`. Campos simultâneos ou modelo inválido: 400. Retorna `{ task }`, preserva agenda e execuções anteriores. |
 | `DELETE` | `/api/pulse/tasks/[id]` | Remove rotina |
 | `GET` | `/api/pulse/runs` | Lista execuções e aceita filtro `taskId` |
 | `DELETE` | `/api/pulse/runs/[id]` | Remove uma geração/execução do feed Pulse |
 | `POST` | `/api/pulse/tasks/[id]/run` | Reivindica uma execução manual e responde `202` com o run ainda `running`; o trabalho segue no servidor e o cliente acompanha por `GET /api/pulse/runs`. `409` se a rotina já está em execução |
 | `POST` | `/api/pulse/run-due` | Runner interno que executa rotinas vencidas |
+
+Criação e troca de modelo aceitam também `gemini-4-neon`. No resultado, `modelUsed` registra o modelo efetivo e `fallbackFrom` opcional informa a substituição do Neon por `gpt-6.1-sol`. A reserva não muda a escolha da rotina. Um aviso de capa pode coexistir com `completed`.
 
 Arquivos runtime privados ignorados pelo Git: `data/pulse-tasks.json` e `data/pulse-runs.json`.
 

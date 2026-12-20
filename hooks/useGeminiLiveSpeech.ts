@@ -74,7 +74,7 @@ function mediaSession(): MediaSession | null {
   return typeof navigator !== "undefined" && "mediaSession" in navigator ? navigator.mediaSession : null;
 }
 
-export function useGeminiLiveSpeech() {
+export function useGeminiLiveSpeech(fromChatMessage = false) {
   const [state, setState] = useState<SpeechState>(idle);
   const sessionRef = useRef<Session | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -246,7 +246,7 @@ export function useGeminiLiveSpeech() {
       const response = await fetch(apiUrl("/api/tts/gemini/live"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text, ...settings }),
+        body: JSON.stringify({ text, ...settings, ...(fromChatMessage && { surface: "chat-message" }) }),
         signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
       });
       const result = await response.json().catch(() => null) as { id?: string; estimatedSeconds?: number; error?: string } | null;
@@ -266,7 +266,7 @@ export function useGeminiLiveSpeech() {
       fail(session, error instanceof DOMException && error.name === "TimeoutError" ? "O Gemini Live demorou demais para responder."
         : error instanceof Error ? error.message : "Não consegui abrir a leitura com o Gemini Live.");
     }
-  }, [ensureAudio, fail, play, release, watch]);
+  }, [ensureAudio, fail, fromChatMessage, play, release, watch]);
 
   const toggle = useCallback(() => {
     const session = sessionRef.current;

@@ -6,6 +6,8 @@ const openai = vi.hoisted(() => ({
   responses: { create: vi.fn() },
 }));
 const openaiKey = vi.hoisted(() => ({ missing: false }));
+const interact = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/server/geminiChat", () => ({ createGeminiClient: () => ({ interactions: { create: interact } }) }));
 
 vi.mock("@/lib/server/jsonFileStore", () => {
   const chains = new Map<string, Promise<unknown>>();
@@ -62,6 +64,7 @@ function deferred<T>() {
 }
 
 beforeEach(() => {
+  interact.mockReset();
   files.clear();
   files.set("pulse-tasks.json", [task]);
   openai.responses.create.mockReset();
@@ -69,6 +72,38 @@ beforeEach(() => {
 });
 
 describe("Pulse manual start", () => {
+  it("mantém texto e fontes Neon se faltar a capa", async () => {
+    files.set("pulse-tasks.json", [{ ...task, model: "gemini-4-neon" }]);
+    const source = { title: "Fonte", url: "https://example.org/a" };
+    interact.mockResolvedValue({ status: "completed", steps: [
+      { type: "google_search_result" },
+      { type: "model_output", content: [{ type: "text", text: "Radar do dia",
+        annotations: [{ type: "url_citation", ...source }] }] },
+    ] });
+    openai.responses.create.mockRejectedValue(new Error("sem capa"));
+    const { runs: [result] } = await runDuePulseTasks(now);
+    expect(result).toMatchObject({ modelUsed: "gemini-4-neon", content: "Radar do dia", status: "completed",
+      citations: [source], error: expect.stringContaining("imagem") });
+    expect(interact.mock.calls[0][0]).toMatchObject({ input: task.executionPrompt, store: false,
+      system_instruction: expect.stringContaining("instructions"), generation_config: { thinking_level: "medium" } });
+    expect(openai.responses.create).toHaveBeenCalledTimes(1);
+    expect(openai.responses.create.mock.calls[0][0].model).toBe("gpt-6-luna");
+  });
+
+  it("preserva a escolha da rotina e identifica Sol como reserva na mesma execução", async () => {
+    const neon = { ...task, model: "gemini-4-neon" } as const;
+    files.set("pulse-tasks.json", [neon]);
+    interact.mockRejectedValue(new Error("timeout"));
+    openai.responses.create.mockResolvedValue({ status: "completed", output_text: "Reserva",
+      output: [{ type: "image_generation_call", result: "capa" }] });
+    const started = await startPulseTaskNow(neon);
+    await vi.waitFor(() => expect(runs()[0]).toMatchObject({ id: started.id, status: "completed",
+      modelUsed: "gpt-6.1-sol", fallbackFrom: "gemini-4-neon" }));
+    expect(runs()).toHaveLength(1);
+    expect(openai.responses.create).toHaveBeenCalledTimes(1);
+    expect(openai.responses.create.mock.calls[0][0].model).toBe("gpt-6.1-sol");
+    expect(files.get("pulse-tasks.json")).toMatchObject([{ model: neon.model }]);
+  });
   it("gera a capa ausente em chamada obrigatória e independente do raciocínio do texto", async () => {
     openai.responses.create
       .mockResolvedValueOnce({ id: "text", status: "completed", output_text: "Texto preservado", output: [] })
@@ -77,6 +112,10 @@ describe("Pulse manual start", () => {
       ] });
     const result = await runDuePulseTasks(now);
     expect(openai.responses.create).toHaveBeenCalledTimes(2);
+    for (const [request] of openai.responses.create.mock.calls) {
+      expect(request.instructions).toContain("fotografia editorial");
+      expect(request.instructions).toContain("luz plausível");
+    }
     expect(openai.responses.create.mock.calls[1][0]).toMatchObject({
       reasoning: { effort: "low" },
       tool_choice: { type: "image_generation" },

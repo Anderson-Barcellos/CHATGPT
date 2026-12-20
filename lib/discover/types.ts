@@ -20,6 +20,8 @@ export interface DiscoverState {
     status: "idle" | "running" | "failed";
     startedAt?: string;
     finishedAt?: string;
+    modelUsed?: "gemini-4-neon" | "gpt-6.1-sol";
+    fallbackFrom?: "gemini-4-neon";
     error?: string;
   };
   lastDailyDate?: string;

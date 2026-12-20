@@ -6,11 +6,15 @@ Para nomear o GPS da aba Tempo, o servidor consulta o endpoint de geocodificaç�
 
 A aba Tempo usa geolocalização da própria origem (`geolocation=(self)` em Next e no proxy da aplicação). O backend consulta `api.open-meteo.com`, `ensemble-api.open-meteo.com`, `air-quality-api.open-meteo.com` (best-effort) e `geocoding-api.open-meteo.com` por HTTPS. O plano gratuito do Open-Meteo atende ao uso pessoal não comercial. A interpretação opcional usa a chave OpenAI já configurada no serviço.
 
-**Última atualização:** 2026-12-18 (Performance/Refazer, Onda Orgânica O(1), Tempo repaginado e drop-in 4 GB publicados)
+**Última atualização:** 2026-12-20 (Neon e Prosa Cognitiva publicados)
 **Produção:** `https://sonaris.us/chat` — host `srv1927271`
 **Porta local:** `3040`
 
 ## Topologia
+
+Publicada em 20/12/2026 às 15h27 BRT a build `ij31IPGztdm1RmT4VJand` de `/root/worktrees/gaucho-neon-20261220` (preservar) por `scripts/deploy.sh --from`. Backup da anterior `FjzTCrWPf1naFq2WAb8YS` em `/root/.cache/gaucho-deploy/20261220T182724Z/next-before`. Sem alteração de Apache, unidades, portas ou credenciais. Só chatgpt.service reiniciado. Detalhes no diário.
+
+Publicada em 19/12/2026 às 12h16 BRT a build `FjzTCrWPf1naFq2WAb8YS` via `scripts/deploy.sh --from /root/worktrees/gaucho-voz-imagens-20261219` (**preservar**). Build anterior `TB85EeSjZ5A4AkiLUCM-V` em `/root/.cache/gaucho-deploy/20261219T151618Z/next-before`. O detalhe de conversa recebe snapshots grandes sem passar pelo buffer do Proxy do Next, mantém autenticação na rota e CSP na configuração da build. Não houve mudança de Apache, porta, unit ou dados. Só `chatgpt.service` reiniciado; agendadores restaurados e ditado com o mesmo PID. Health local/público 200, anônimo 401 e Chrome público desktop/móvel aprovados. Evidências em `/root/.cache/gaucho-voz-imagens-20261219/`.
 
 Publicada em 18/12/2026 às 16h35 BRT a build `zpseQd2tjy5FdL9X_v25n` (antes: `H02jCaAoCkyewy3ZFxVUf`) via `scripts/deploy.sh --from /root/worktrees/gaucho-perf-onda-tempo` (**preservar**), backup `/root/.cache/gaucho-deploy/20261218T193459Z/next-before`. Instalado drop-in `/etc/systemd/system/chatgpt.service.d/60-memory.conf` (`NODE_OPTIONS=--max-old-space-size=4096`). Apenas `chatgpt.service` reiniciado; saúde local e pública 200, anônimo 401, `data/*.json` intactos por SHA-256. Sem alteração de porta, proxy ou Apache.
 

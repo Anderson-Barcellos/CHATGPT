@@ -347,6 +347,13 @@ export function DiscoverFeed({ embedded = false }: DiscoverFeedProps) {
             </>}
             {busy && <p className="w-full text-xs text-muted-foreground">Aguarde a atualização terminar para apagar notícias.</p>}
           </div>
+          {state?.job.status === "idle" && state.job.modelUsed && (
+            <p role="status" className="mb-3 text-xs text-muted-foreground">
+              {state.job.fallbackFrom
+                ? "Última pesquisa: GPT-6.1 Sol, em substituição ao Gemini 4 Neon."
+                : "Última pesquisa: Gemini 4 Neon"}
+            </p>
+          )}
           {state?.job.status === "failed" && <p role="status" className="mb-4 rounded-xl border border-amber-500/40 p-3 text-sm">A última atualização falhou: {state.job.error}. As matérias anteriores seguem disponíveis.</p>}
           {loading && !state && <p role="status" className="py-16 text-center text-muted-foreground">Carregando notícias…</p>}
           {!loading && state?.articles.length === 0 && <div className="rounded-2xl border border-dashed border-border p-10 text-center"><Sparkles className="mx-auto mb-3 size-7 text-primary" /><p className="font-medium">O feed ainda está vazio.</p><p className="mt-1 text-sm text-muted-foreground">Busca as primeiras novidades para começar.</p></div>}

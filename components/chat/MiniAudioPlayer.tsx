@@ -85,7 +85,7 @@ export function MiniAudioPlayer({
   const engine = showGemini ? selectedEngine : "standard";
   const tts = useAssistantTts(content, messageId);
   const geminiTts = useGeminiTtsSpeech();
-  const geminiLive = useGeminiLiveSpeech();
+  const geminiLive = useGeminiLiveSpeech(geminiOnly);
   const isLive = engine === "gemini-live";
   // Os dois motores Gemini dividem os mesmos controles; muda quem gera a fala.
   const gemini = isLive ? geminiLive : geminiTts;

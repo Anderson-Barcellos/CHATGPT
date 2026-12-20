@@ -68,13 +68,18 @@ describe("buildResponseCreateParams", () => {
     );
 
     expect(streamingImageTool).toMatchObject({
-      model: "gpt-image-2.6-sunburst", quality: "high", size: "auto",
+      model: "gpt-image-2.6-sunburst", quality: "high", size: "3840x2160",
       output_format: "png", partial_images: 2,
     });
     expect(nonStreamingImageTool).toMatchObject({
       model: "gpt-image-2.6-sunburst", quality: "high", output_format: "png",
     });
     expect(nonStreamingImageTool).not.toHaveProperty("partial_images");
+  });
+
+  it.each(["2160x3840", "2880x2880", "1536x1024", "auto"] as const)("respeita o tamanho explícito %s", (imageSize) => {
+    const { tools } = buildResponseCreateParams({ input: [{ role: "user", content: "Gera uma imagem" }], imageSize });
+    expect(tools?.find((tool) => tool.type === "image_generation")).toMatchObject({ size: imageSize });
   });
 
   it("exposes memory function tools only in default chat mode", () => {

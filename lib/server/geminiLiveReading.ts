@@ -14,11 +14,13 @@ import { geminiTtsStyle, splitGeminiSpeechText, type GeminiTtsSettings } from ".
  * científico lido ao pé da letra. O Google avisa `generationComplete` quando o áudio
  * do turno terminou de chegar e só manda `turnComplete` depois do tempo que a fala
  * levaria tocando; mandar o trecho seguinte no primeiro aviso não perde áudio (o turno
- * anterior é dado como interrompido, já inteiro). As vozes remixadas do TTS ("Charon
- * da fronteira") são recusadas por todos os modelos Live, então a voz é o Charon
- * pronto e o sotaque vem da direção.
+ * anterior é dado como interrompido, já inteiro). O Live usa o Charon pronto,
+ * porque a voz remixada do TTS ("Charon da fronteira") é do tipo `prompted`,
+ * não aceito no Live. Nos balões, o Gemini 4 Live condiciona a voz em pt-BR,
+ * além da direção do jeito de ler escolhido.
  */
 export const GEMINI_LIVE_MODEL = "gemini-3.8-live";
+const GEMINI_LIVE_CHAT_MODEL = "gemini-4-live";
 export const GEMINI_LIVE_VOICE = "Charon";
 /**
  * Cada parágrafo vira um turno da mesma sessão, que guarda o tom do que já foi lido.
@@ -81,7 +83,12 @@ export type LiveEvents = {
   onClose(): void;
 };
 export type LiveConnection = { send(text: string): void; close(): void };
-export type LiveConnector = (options: { apiKey: string; instruction: string; events: LiveEvents }) => Promise<LiveConnection>;
+export type LiveConnector = (options: {
+  apiKey: string;
+  instruction: string;
+  events: LiveEvents;
+  fromChatMessage: boolean;
+}) => Promise<LiveConnection>;
 export type Mp3Encoder = { write(pcm: Buffer): void; end(): void; kill(): void };
 export type EncoderFactory = (handlers: { onData(chunk: Buffer): void; onClose(ok: boolean): void }) => Mp3Encoder;
 
@@ -99,6 +106,7 @@ export type GeminiLiveReadingStatus = {
 
 type Reading = {
   id: string;
+  fromChatMessage: boolean;
   parts: string[];
   totalChars: number;
   part: number;
@@ -211,12 +219,15 @@ export function splitGeminiLiveText(text: string): string[] {
   return parts;
 }
 
-export const connectGeminiLive: LiveConnector = async ({ apiKey, instruction, events }) => {
+export const connectGeminiLive: LiveConnector = async ({ apiKey, instruction, events, fromChatMessage }) => {
   const session = await new GoogleGenAI({ apiKey }).live.connect({
-    model: GEMINI_LIVE_MODEL,
+    model: fromChatMessage ? GEMINI_LIVE_CHAT_MODEL : GEMINI_LIVE_MODEL,
     config: {
       responseModalities: [Modality.AUDIO],
-      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: GEMINI_LIVE_VOICE } } },
+      speechConfig: {
+        voiceConfig: { prebuiltVoiceConfig: { voiceName: GEMINI_LIVE_VOICE } },
+        ...(fromChatMessage && { languageCode: "pt-BR" }),
+      },
       outputAudioTranscription: {},
       systemInstruction: instruction,
     },
@@ -352,7 +363,7 @@ async function speak(
     let connection: LiveConnection;
     try {
       connection = await Promise.race([
-        connect({ apiKey, instruction, events }),
+        connect({ apiKey, instruction, events, fromChatMessage: reading.fromChatMessage }),
         new Promise<never>((_, reject) => { setTimeout(() => reject(new Error("timeout")), CONNECT_TIMEOUT_MS).unref(); }),
       ]);
     } catch {
@@ -461,7 +472,7 @@ export function startGeminiLiveReading(
   text: string,
   apiKey: string,
   settings: GeminiTtsSettings,
-  deps: { connect?: LiveConnector; encoder?: EncoderFactory; now?: () => number } = {},
+  options: { fromChatMessage?: boolean; connect?: LiveConnector; encoder?: EncoderFactory; now?: () => number } = {},
 ): { id: string; parts: number; estimatedSeconds: number } {
   sweep();
   const active = [...store.readings.values()].filter((reading) => reading.state === "reading").length;
@@ -470,12 +481,13 @@ export function startGeminiLiveReading(
   const parts = splitGeminiLiveText(text);
   if (!parts.length) throw new GeminiLiveError("Informe um texto para a leitura ao vivo.", 400);
   const reading: Reading = {
-    id: randomUUID(), parts, totalChars: parts.reduce((total, part) => total + part.length, 0), part: 0,
+    id: randomUUID(), fromChatMessage: options.fromChatMessage ?? false,
+    parts, totalChars: parts.reduce((total, part) => total + part.length, 0), part: 0,
     state: "reading", error: null, chunks: [], pcmBytes: 0, turnBytes: 0, doneChars: 0, doneSeconds: 0, incomplete: false,
     transcript: "", sealed: false, waiters: new Set(), connection: null, token: null,
     encoder: undefined as unknown as Mp3Encoder, turnDone: null, silence: null, touchedAt: Date.now(),
   };
-  reading.encoder = (deps.encoder ?? ffmpegEncoder)({
+  reading.encoder = (options.encoder ?? ffmpegEncoder)({
     onData: (chunk) => {
       if (reading.sealed) return;
       reading.chunks.push(chunk);
@@ -486,7 +498,7 @@ export function startGeminiLiveReading(
   store.readings.set(reading.id, reading);
   store.sweeper ??= setInterval(sweep, 30_000);
   store.sweeper.unref();
-  void run(reading, apiKey, geminiLiveInstruction(settings), deps.connect ?? connectGeminiLive, deps.now ?? Date.now);
+  void run(reading, apiKey, geminiLiveInstruction(settings), options.connect ?? connectGeminiLive, options.now ?? Date.now);
   return { id: reading.id, parts: parts.length, estimatedSeconds: Math.round(reading.totalChars * DEFAULT_SECONDS_PER_CHAR) };
 }
 

@@ -87,10 +87,18 @@ export async function updatePulseTaskStatus(
   taskId: string,
   status: PulseTaskStatusUpdate
 ): Promise<PulseTask> {
+  return patchPulseTask(taskId, { status });
+}
+
+export async function updatePulseTaskModel(taskId: string, model: PulseModel) {
+  return patchPulseTask(taskId, { model });
+}
+
+async function patchPulseTask(taskId: string, change: { model: PulseModel } | { status: PulseTaskStatusUpdate }) {
   const response = await fetch(apiUrl(`/api/pulse/tasks/${encodeURIComponent(taskId)}`), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(change),
   });
   await assertOk(response);
   const data = await safeJson<{ task: PulseTask }>(response);

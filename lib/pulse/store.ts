@@ -167,13 +167,21 @@ export async function updatePulseTaskStatus(
   taskId: string,
   status: PulseTask["status"]
 ): Promise<PulseTask | null> {
+  return updatePulseTask(taskId, { status });
+}
+
+export async function updatePulseTaskModel(taskId: string, model: PulseModel) {
+  return updatePulseTask(taskId, { model: parsePulseModel(model) });
+}
+
+async function updatePulseTask(taskId: string, change: Pick<PulseTask, "model"> | Pick<PulseTask, "status">) {
   return withDataFileLock(TASKS_FILE, async () => {
     const tasks = await readTasks();
     const index = tasks.findIndex((task) => task.id === taskId);
     if (index === -1) return null;
     const updated = {
       ...tasks[index],
-      status,
+      ...change,
       updatedAt: new Date().toISOString(),
     };
     tasks[index] = updated;

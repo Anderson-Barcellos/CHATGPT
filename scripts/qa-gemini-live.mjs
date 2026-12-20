@@ -92,7 +92,10 @@ try {
     const firstSoundMs = Date.now() - clicked;
     const created = requests.find(request => request.method === 'POST');
     assert.equal(created.path, '/api/tts/gemini/live');
-    assert.deepEqual(Object.keys(JSON.parse(created.body)).sort(), ['expressiveness', 'pace', 'persona', 'text', 'voice']);
+    const body = JSON.parse(created.body);
+    assert.deepEqual(Object.keys(body).sort(), ['expressiveness', 'pace', 'persona', 'surface', 'text', 'voice']);
+    assert.equal(body.surface, 'chat-message');
+    assert.equal(body.persona, 'causo');
     await page.waitForFunction(() => window.liveQaAudio?.currentTime > 1, undefined, { polling: 100, timeout: 10000 });
     await player.screenshot({ path: path.join(out, `live-lendo-${width}.png`) });
 
@@ -134,6 +137,7 @@ try {
     assert.ok(mp3.length > 600_000, `MP3 pequeno demais: ${mp3.length}`);
     assert.equal(mp3[0], 0xff);
     assert.equal(mp3[1] & 0xe0, 0xe0);
+    await writeFile(path.join(out, `leitura-${width}.mp3`), mp3);
     const seconds = mp3.length / 16000;
 
     // Tocar de novo recomeça do início, agora de um arquivo pronto, e avança além do que já tinha sido ouvido.

@@ -31,7 +31,7 @@ export function normalizeTopics(value: unknown): string[] {
 
 export async function readDiscoverState(): Promise<DiscoverState> {
   const raw = await readDataFile<DiscoverState>(FILE, EMPTY);
-  const job = raw?.job?.status === "running" || raw?.job?.status === "failed" ? raw.job : { status: "idle" as const };
+  const job = raw?.job ?? EMPTY.job;
   const stale = job.status === "running" && job.startedAt &&
     Date.now() - new Date(job.startedAt).getTime() > 60 * 60 * 1000;
   return {
@@ -163,7 +163,9 @@ export async function finishDiscoverRewrite(
   });
 }
 
-export async function finishDiscoverJob(result: { articles?: Omit<DiscoverArticle, "id" | "createdAt">[]; error?: string }, now = new Date()): Promise<void> {
+export async function finishDiscoverJob(result: {
+  articles?: Omit<DiscoverArticle, "id" | "createdAt">[];
+} & Pick<DiscoverState["job"], "modelUsed" | "fallbackFrom" | "error">, now = new Date()): Promise<void> {
   await withDataFileLock(FILE, async () => {
     const state = await readDiscoverState();
     const added: DiscoverArticle[] = [];
@@ -188,9 +190,10 @@ export async function finishDiscoverJob(result: { articles?: Omit<DiscoverArticl
       const articles = [...added, ...state.articles].slice(0, 60);
       await writeDataFile(FILE, {
         ...state, articles,
-        job: result.error
-          ? { status: "failed", finishedAt: now.toISOString(), error: result.error }
-          : { status: "idle", finishedAt: now.toISOString() },
+        job: {
+          status: result.error ? "failed" : "idle", finishedAt: now.toISOString(),
+          error: result.error, modelUsed: result.modelUsed, fallbackFrom: result.fallbackFrom,
+        },
       });
       const retained = new Set(articles.map((article) => article.image).filter(Boolean));
       await Promise.all(state.articles.filter((article) => article.image && !retained.has(article.image))

@@ -14,7 +14,7 @@ describe("Pulse task model selection", () => {
     expect(normalizePulseTaskInput(baseInput).model).toBe("gpt-6.1-sol");
   });
 
-  it.each(["gpt-6-astra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol"] as const)(
+  it.each(["gpt-6-astra", "gpt-6.1-sol", "gpt-6-luna", "gpt-5.6-sol", "gemini-4-neon"] as const)(
     "accepts %s as a premium Pulse model",
     (model) => {
       expect(normalizePulseTaskInput({ ...baseInput, model }).model).toBe(model);

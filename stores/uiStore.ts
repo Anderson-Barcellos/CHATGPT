@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { DEFAULT_CHAT_IMAGE_SIZE } from "@/lib/chat/imageSettings";
 import type { ActivePanelTab, ActiveSelection, AppMode, MessageArtifact } from "@/types";
 
 interface ArtifactState {
@@ -32,7 +33,7 @@ interface UIState extends ArtifactState {
 
 export const useUIStore = create<UIState>((set) => ({
   activeMode: "chat",
-  imageSize: "auto",
+  imageSize: DEFAULT_CHAT_IMAGE_SIZE,
   imageQuality: "high",
   artifactOpen: false,
   activeArtifact: null,

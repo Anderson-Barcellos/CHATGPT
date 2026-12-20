@@ -12,6 +12,7 @@ import {
   quizResponseSchema,
 } from "@/lib/artifacts/quizArtifacts";
 import { buildWebSearchTool } from "@/lib/server/webSearchTool";
+import { DEFAULT_CHAT_IMAGE_SIZE, type ChatImageSize } from "@/lib/chat/imageSettings";
 
 export type ChatRequestBody = {
   input?: OpenAI.Responses.ResponseInput;
@@ -26,7 +27,7 @@ export type ChatRequestBody = {
   codeInterpreterEnabled?: boolean;
   responseMode?: ResponseMode;
   imageQuality?: "low" | "medium" | "high" | "auto";
-  imageSize?: "1024x1024" | "1024x1536" | "1536x1024" | "auto";
+  imageSize?: ChatImageSize;
 };
 
 export const ALLOWED_CHAT_MODELS = new Set(
@@ -171,7 +172,7 @@ function buildTools(
       type: "image_generation",
       model: DEFAULT_IMAGE_GENERATION_MODEL,
       quality: imageQuality ?? "high",
-      size: imageSize ?? "auto",
+      size: imageSize ?? DEFAULT_CHAT_IMAGE_SIZE,
       background: "auto",
       ...(stream ? { partial_images: 2 } : {}),
       output_format: "png",

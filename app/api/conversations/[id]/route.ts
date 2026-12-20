@@ -6,18 +6,15 @@ import {
   permanentlyDeleteConversation,
 } from "../data";
 import { jsonError } from "@/lib/api/errors";
-import { isAuthEnabled, isAuthenticatedRequest } from "@/lib/server/auth";
+import { readJsonWithLimit } from "@/lib/server/readJsonWithLimit";
+import { requireAppAuth } from "@/lib/server/routeAuth";
 import { deserializeMessage, serializeConversation } from "@/lib/storage/serializers";
 import { ConversationWorkspace } from "@/types";
 
-function unauthorized() {
-  return jsonError(401, "Unauthorized", {
-    message: "Faça login para continuar.",
-    code: "unauthorized",
-  });
-}
-
 export const dynamic = "force-dynamic";
+
+// O snapshot é da conversa inteira e pode incluir várias imagens PNG 4K em base64.
+const CONVERSATION_UPDATE_BODY_LIMIT_BYTES = 128 * 1024 * 1024;
 
 function normalizeWorkspace(
   value: unknown
@@ -72,9 +69,8 @@ export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (isAuthEnabled() && !(await isAuthenticatedRequest(request))) {
-    return unauthorized();
-  }
+  const unauthorized = await requireAppAuth(request);
+  if (unauthorized) return unauthorized;
 
   const { id } = await params;
   const conversation = await getConversation(id);
@@ -91,17 +87,27 @@ async function handleConversationUpdate(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (isAuthEnabled() && !(await isAuthenticatedRequest(request))) {
-    return unauthorized();
-  }
+  const unauthorized = await requireAppAuth(request);
+  if (unauthorized) return unauthorized;
 
   try {
     const { id } = await params;
-    const body = await request.json().catch(() => ({}));
-    const payload =
-      body && typeof body === "object"
-        ? (body as Record<string, unknown>)
-        : {};
+    const body = await readJsonWithLimit<Record<string, unknown>>(request, {
+      limitBytes: CONVERSATION_UPDATE_BODY_LIMIT_BYTES,
+    });
+    if (!body.ok && body.reason === "too_large") {
+      return jsonError(413, "Conversation update too large", {
+        message: "A conversa ficou grande demais para salvar (limite de 128 MiB por atualização).",
+        code: "conversation_update_too_large",
+      });
+    }
+    if (!body.ok || !body.value || typeof body.value !== "object" || Array.isArray(body.value)) {
+      return jsonError(400, "Invalid conversation update", {
+        message: "Não consegui ler os dados da conversa para salvar.",
+        code: "invalid_conversation_update",
+      });
+    }
+    const payload = body.value;
     const hasWorkspace = Object.prototype.hasOwnProperty.call(
       payload,
       "workspace"
@@ -153,9 +159,8 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  if (isAuthEnabled() && !(await isAuthenticatedRequest(request))) {
-    return unauthorized();
-  }
+  const unauthorized = await requireAppAuth(request);
+  if (unauthorized) return unauthorized;
 
   try {
     const { id } = await params;

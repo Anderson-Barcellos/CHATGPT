@@ -20,7 +20,7 @@ function error(message: string, status: number) {
 export async function POST(request: NextRequest) {
   const unauthorized = await requireAppAuth(request);
   if (unauthorized) return unauthorized;
-  const body = await readJsonWithLimit<{ text?: unknown }>(request, { limitBytes: 128 * 1024 });
+  const body = await readJsonWithLimit<{ text?: unknown; surface?: unknown }>(request, { limitBytes: 128 * 1024 });
   if (!body.ok) return error("Texto inválido para leitura.", body.status);
   const text = typeof body.value?.text === "string" ? sanitizeSpeechText(body.value.text, { preserveParagraphs: true }) : "";
   if (!text) return error("Informe um texto para gerar o áudio.", 400);
@@ -29,7 +29,10 @@ export async function POST(request: NextRequest) {
   if (!apiKey) return error("Gemini Live indisponível.", 503);
 
   try {
-    return Response.json(startGeminiLiveReading(text, apiKey, normalizeGeminiTtsSettings(body.value)), { headers });
+    const reading = startGeminiLiveReading(text, apiKey, normalizeGeminiTtsSettings(body.value), {
+      fromChatMessage: body.value.surface === "chat-message",
+    });
+    return Response.json(reading, { headers });
   } catch (cause) {
     if (cause instanceof GeminiLiveError) return error(cause.message, cause.status);
     return error("Falha ao abrir a leitura com o Gemini Live.", 502);

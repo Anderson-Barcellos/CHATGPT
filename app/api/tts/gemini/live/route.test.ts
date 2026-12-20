@@ -54,8 +54,19 @@ describe("rotas da leitura contínua Gemini Live", () => {
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     expect(await response.json()).toEqual({ id, parts: 2, estimatedSeconds: 40 });
     expect(mocks.start).toHaveBeenCalledWith("Título\n\nSegundo parágrafo.", "sintetica",
-      { voice: "fronteira", persona: "causo", pace: "calmo", expressiveness: "equilibrada" });
+      { voice: "fronteira", persona: "causo", pace: "calmo", expressiveness: "equilibrada" }, { fromChatMessage: false });
   });
+
+  it.each([["chat-message", true], ["outra-origem", false]] as const)(
+    "seleciona a variante de leitura esperada para a origem %s", async (surface, fromChatMessage) => {
+      mocks.start.mockReturnValue({ id, parts: 1, estimatedSeconds: 10 });
+      const response = await POST(new NextRequest("http://local/api/tts/gemini/live", {
+        method: "POST", body: JSON.stringify({ text: "Texto literal.", surface }),
+      }));
+      expect(response.status).toBe(200);
+      expect(mocks.start).toHaveBeenCalledWith("Texto literal.", "sintetica", expect.any(Object), { fromChatMessage });
+    }
+  );
 
   it("recusa texto vazio, acima do limite, ambiente sem chave e leituras demais", async () => {
     const post = (text: string) => POST(new NextRequest("http://local/api/tts/gemini/live", { method: "POST", body: JSON.stringify({ text }) }));
