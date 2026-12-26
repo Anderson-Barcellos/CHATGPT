@@ -12,6 +12,10 @@ A aba Tempo usa geolocalização da própria origem (`geolocation=(self)` em Nex
 
 ## Topologia
 
+Em 26/12/2026 às 16h51 BRT foi publicada a build `NJah0o7gewajN8rfi-Ggh` de `/root/worktrees/gaucho-tts-fronteira-20261226` (preservar) por `scripts/deploy.sh --from`. Backup de `W-3hDQzE_lc4sp8dmtQLd` em `/root/.cache/gaucho-deploy/20261226T195103Z/next-before`. Apenas `chatgpt.service` reiniciado; rota, porta e proxy preservados.
+
+Publicada em 26/12/2026 às 15h24 BRT a build `W-3hDQzE_lc4sp8dmtQLd` de `/root/worktrees/gaucho-live-fronteira-20261226` (preservar) por `scripts/deploy.sh --from`. Backup da anterior `ij31IPGztdm1RmT4VJand` em `/root/.cache/gaucho-deploy/20261226T182414Z/next-before`. Só `chatgpt.service` reiniciado; saúde local e pública 200, leitura pública autenticada e descarte verificados.
+
 Publicada em 20/12/2026 às 15h27 BRT a build `ij31IPGztdm1RmT4VJand` de `/root/worktrees/gaucho-neon-20261220` (preservar) por `scripts/deploy.sh --from`. Backup da anterior `FjzTCrWPf1naFq2WAb8YS` em `/root/.cache/gaucho-deploy/20261220T182724Z/next-before`. Sem alteração de Apache, unidades, portas ou credenciais. Só chatgpt.service reiniciado. Detalhes no diário.
 
 Publicada em 19/12/2026 às 12h16 BRT a build `FjzTCrWPf1naFq2WAb8YS` via `scripts/deploy.sh --from /root/worktrees/gaucho-voz-imagens-20261219` (**preservar**). Build anterior `TB85EeSjZ5A4AkiLUCM-V` em `/root/.cache/gaucho-deploy/20261219T151618Z/next-before`. O detalhe de conversa recebe snapshots grandes sem passar pelo buffer do Proxy do Next, mantém autenticação na rota e CSP na configuração da build. Não houve mudança de Apache, porta, unit ou dados. Só `chatgpt.service` reiniciado; agendadores restaurados e ditado com o mesmo PID. Health local/público 200, anônimo 401 e Chrome público desktop/móvel aprovados. Evidências em `/root/.cache/gaucho-voz-imagens-20261219/`.

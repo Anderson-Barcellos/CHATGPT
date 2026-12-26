@@ -14,7 +14,7 @@ function error(message: string, status: number) {
 }
 
 /**
- * Abre uma leitura contínua com o Gemini Live. A resposta traz só o identificador:
+ * Abre uma leitura contínua com TTS nos balões ou Live nas demais superfícies. A resposta traz só o identificador:
  * o áudio sai por `GET /api/tts/gemini/live/[id]` enquanto a fala é gerada.
  */
 export async function POST(request: NextRequest) {
@@ -24,9 +24,9 @@ export async function POST(request: NextRequest) {
   if (!body.ok) return error("Texto inválido para leitura.", body.status);
   const text = typeof body.value?.text === "string" ? sanitizeSpeechText(body.value.text, { preserveParagraphs: true }) : "";
   if (!text) return error("Informe um texto para gerar o áudio.", 400);
-  if (text.length > GEMINI_TTS_TEXT_LIMIT) return error("O Gemini Live aceita até 20.000 caracteres por leitura.", 400);
+  if (text.length > GEMINI_TTS_TEXT_LIMIT) return error("O Gemini aceita até 20.000 caracteres por leitura.", 400);
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return error("Gemini Live indisponível.", 503);
+  if (!apiKey) return error("Leitura Gemini indisponível.", 503);
 
   try {
     const reading = startGeminiLiveReading(text, apiKey, normalizeGeminiTtsSettings(body.value), {
@@ -35,6 +35,6 @@ export async function POST(request: NextRequest) {
     return Response.json(reading, { headers });
   } catch (cause) {
     if (cause instanceof GeminiLiveError) return error(cause.message, cause.status);
-    return error("Falha ao abrir a leitura com o Gemini Live.", 502);
+    return error("Falha ao abrir a leitura com o Gemini.", 502);
   }
 }

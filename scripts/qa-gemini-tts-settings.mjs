@@ -168,7 +168,7 @@ try {
     await actions.getByRole('button', { name: 'Abrir player de áudio' }).click();
     const engines = actions.getByRole('group', { name: 'Motor de áudio' }).getByRole('button');
     await engines.first().waitFor();
-    assert.deepEqual(await engines.allTextContents(), ['Gemini TTS · Charon', 'Gemini Live · Charon']);
+    assert.deepEqual(await engines.allTextContents(), ['TTS 3.8 · Partes', 'TTS 3.8 · Contínuo']);
     assert.equal(await engines.first().getAttribute('aria-pressed'), 'true');
     await page.waitForTimeout(400);
     assert.equal(speechBodies.length, 0, 'escolher o motor não pode iniciar leitura');

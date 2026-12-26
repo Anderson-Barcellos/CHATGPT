@@ -699,7 +699,7 @@ export function SettingsDrawer({ isOpen, onClose }: SettingsDrawerProps) {
                             <p className="text-micro text-muted-foreground">
                               Vale no player das mensagens, no Pulse, no Descobrir e no SoundCase.
                               O jeito de ler padrão é Causo de roda de mate.
-                              O Gemini Live usa o Charon normal e segue o jeito de ler, a cadência e a expressividade que tu escolheres.
+                              Nas mensagens, o TTS 3.8 usa a voz escolhida tanto por partes quanto na leitura contínua. No Pulse e no Descobrir, o Gemini Live usa o Charon normal.
                             </p>
                           </div>
                           <GeminiTtsSettingsFields settings={geminiTts.settings} onChange={geminiTts.setSettings} />

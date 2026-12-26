@@ -1,5 +1,17 @@
 # BACKLOG
 
+## Gemini 3.8 Flash TTS contínuo nos balões — publicado em 26/12/2026 às 16h51 BRT
+
+Build `NJah0o7gewajN8rfi-Ggh`, origem `/root/worktrees/gaucho-tts-fronteira-20261226` (preservar, base `411bfb3` com o estado da publicação anterior, sem commit). Backup de `W-3hDQzE_lc4sp8dmtQLd`: `/root/.cache/gaucho-deploy/20261226T195103Z/next-before`.
+
+Substitui a aproximação fonética abaixo por pedido de Anders. Nos balões, Partes (padrão) e Contínuo (MP3) agora usam a mesma síntese do SoundCase, com a voz escolhida em Configurações → Voz. Charon da fronteira é o padrão. Pulse e Descobrir mantêm o Live. Conferência em primeiro plano concluída; segundo plano e tela bloqueada não comprovados. Evidências no diário.
+
+## Sotaque do Gemini Live nos balões — publicado em 26/12/2026
+
+Build `W-3hDQzE_lc4sp8dmtQLd`, origem `/root/worktrees/gaucho-live-fronteira-20261226` (preservar, base `411bfb3`, sem commit). Backup de `ij31IPGztdm1RmT4VJand`: `/root/.cache/gaucho-deploy/20261226T182414Z/next-before`.
+
+Com Charon da fronteira selecionado, o Gemini 4 Live dos balões recebe a descrição fonética do remix e a direção da escuta Gemini TTS do SoundCase. A voz do Live continua Charon normal. Sem mudanças no TTS, no perfil Charon normal, no SoundCase, no Pulse ou no Descobrir. A semelhança de sotaque e entonação depende do ouvido de Anders. Amostras do mesmo texto em `/mnt/data/gaucho-fronteira-26`. Validações no diário.
+
 ## Gemini 4 Neon no Descobrir e Pulse e Prosa Cognitiva no Deepsearch — fechada em 20/12/2026
 
 Plano aprovado em `docs/plans/2026-12-20-neon.md`. Publicada às 15h27 BRT a build `ij31IPGztdm1RmT4VJand` de `/root/worktrees/gaucho-neon-20261220` (preservar), base 245db4f com alterações da build FjzTCrWPf1naFq2WAb8YS. Backup em `/root/.cache/gaucho-deploy/20261220T182724Z/next-before`. Anders confirmou o fechamento e solicitou integrar e enviar à main o código publicado. A organização das worktrees ficou para depois.

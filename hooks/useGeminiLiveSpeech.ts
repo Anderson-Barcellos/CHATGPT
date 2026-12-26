@@ -48,10 +48,8 @@ type ReadingStatus = {
 };
 
 /**
- * Uma leitura contínua. O servidor segura a sessão do Gemini Live e devolve um MP3
- * em fluxo; o navegador toca pelo elemento de áudio nativo, que segue com a tela
- * bloqueada. A fala é gerada bem mais rápido do que dura, então a geração corre
- * adiantada à escuta e continua mesmo com ela pausada ou parada.
+ * O servidor entrega um MP3 contínuo: Gemini TTS nos balões, Live no Pulse e no Descobrir.
+ * O elemento nativo toca o fluxo enquanto a geração segue, inclusive durante a pausa.
  */
 type Session = {
   request: AbortController;
@@ -123,7 +121,7 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
       const name = error instanceof DOMException ? error.name : "";
       if (name === "NotAllowedError") setState((current) => ({ ...current, status: "ready", error: null }));
       // AbortError vem de uma pausa ou da troca de fonte: nada a fazer.
-      else if (name !== "AbortError") fail(session, describeAudioPlayError(error, "Não consegui tocar o áudio do Gemini Live."));
+      else if (name !== "AbortError") fail(session, describeAudioPlayError(error, "Não consegui tocar o áudio do Gemini."));
     }
   }, [fail]);
 
@@ -143,7 +141,7 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
       const media = mediaSession();
       if (media) {
         if (!media.metadata && typeof MediaMetadata !== "undefined") {
-          media.metadata = new MediaMetadata({ title: "Leitura em voz alta", artist: "Gemini Live · Charon" });
+          media.metadata = new MediaMetadata({ title: "Leitura em voz alta", artist: fromChatMessage ? "Gemini TTS 3.8 · Charon" : "Gemini Live · Charon" });
         }
         media.playbackState = "playing";
         media.setActionHandler("play", () => { void audio.play().catch(() => undefined); });
@@ -180,11 +178,11 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
     };
     audio.onerror = () => {
       const session = live();
-      if (session) fail(session, session.failure ?? "O navegador não conseguiu abrir o áudio do Gemini Live.");
+      if (session) fail(session, session.failure ?? "O navegador não conseguiu abrir o áudio do Gemini.");
     };
     audioRef.current = audio;
     return audio;
-  }, [fail]);
+  }, [fail, fromChatMessage]);
 
   /** Consulta o andamento da geração até ela terminar; a escuta não depende disso. */
   const watch = useCallback(async (session: Session) => {
@@ -205,7 +203,7 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
     if (status) {
       session.seconds = status.seconds;
       if (status.state === "error") {
-        const message = status.error ?? "Não consegui concluir a leitura com o Gemini Live.";
+        const message = status.error ?? "Não consegui concluir a leitura com o Gemini.";
         session.failure = message;
         // Sem nenhum som tocado, ou com a escuta já no fim do que saiu, não há o que esperar.
         if (!session.started || session.completed) fail(session, message);
@@ -242,7 +240,7 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
     try {
       const text = sanitizeSpeechText(input.text, { preserveParagraphs: true });
       if (!text) throw new Error("Este conteúdo não tem texto para ler.");
-      if (text.length > GEMINI_TTS_TEXT_LIMIT) throw new Error("O Gemini Live aceita até 20.000 caracteres por leitura.");
+      if (text.length > GEMINI_TTS_TEXT_LIMIT) throw new Error(fromChatMessage ? "O Gemini TTS aceita até 20.000 caracteres por leitura." : "O Gemini Live aceita até 20.000 caracteres por leitura.");
       const response = await fetch(apiUrl("/api/tts/gemini/live"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -250,7 +248,7 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
         signal: AbortSignal.any([signal, AbortSignal.timeout(20_000)]),
       });
       const result = await response.json().catch(() => null) as { id?: string; estimatedSeconds?: number; error?: string } | null;
-      if (!response.ok || !result?.id) throw new Error(result?.error ?? "Não consegui abrir a leitura com o Gemini Live.");
+      if (!response.ok || !result?.id) throw new Error(result?.error ?? "Não consegui abrir a leitura com o Gemini.");
       if (signal.aborted || sessionRef.current !== session) {
         void fetch(apiUrl(`/api/tts/gemini/live/${result.id}`), { method: "DELETE", keepalive: true }).catch(() => undefined);
         return;
@@ -263,8 +261,8 @@ export function useGeminiLiveSpeech(fromChatMessage = false) {
       void watch(session);
     } catch (error) {
       if (sessionRef.current !== session) return;
-      fail(session, error instanceof DOMException && error.name === "TimeoutError" ? "O Gemini Live demorou demais para responder."
-        : error instanceof Error ? error.message : "Não consegui abrir a leitura com o Gemini Live.");
+      fail(session, error instanceof DOMException && error.name === "TimeoutError" ? "O Gemini demorou demais para responder."
+        : error instanceof Error ? error.message : "Não consegui abrir a leitura com o Gemini.");
     }
   }, [ensureAudio, fail, fromChatMessage, play, release, watch]);
 

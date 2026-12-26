@@ -15,7 +15,7 @@ import {
   type LiveConnector,
   type LiveEvents,
 } from "@/lib/server/geminiLiveReading";
-import { normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
+import { geminiTtsStyle, normalizeGeminiTtsSettings } from "@/lib/tts/geminiTts";
 
 const sdkConnect = vi.hoisted(() => vi.fn());
 vi.mock("@google/genai", () => ({
@@ -25,6 +25,14 @@ vi.mock("@google/genai", () => ({
 
 const settings = normalizeGeminiTtsSettings({});
 const second = Buffer.alloc(48_000, 1);
+
+function audioResponse(sample: number) {
+  const wav = Buffer.from("524946462600000057415645666d74201000000001000100c05d000080bb00000200100064617461020000000000", "hex");
+  wav.fill(sample, 44);
+  return Response.json({ status: "completed", steps: [
+    { type: "model_output", content: [{ type: "audio", data: wav.toString("base64") }] },
+  ] });
+}
 
 type FakeConnection = { events: LiveEvents; sent: string[]; closed: boolean; instruction: string };
 
@@ -64,6 +72,7 @@ async function readAll(stream: ReadableStream<Uint8Array>) {
 beforeEach(() => resetGeminiLiveReadings());
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
   resetGeminiLiveReadings();
 });
 
@@ -369,20 +378,82 @@ describe("leitura contínua com o Gemini Live", () => {
 });
 
 describe("direção e conferência da leitura ao vivo", () => {
-  it.each([false, true])("mantém o Charon e usa Gemini 4 com pt-BR só nos balões: %s", async (fromChatMessage) => {
+  it.each([["fronteira", "causo"], ["fronteira", "tecnica"], ["charon", "tecnica"]])(
+    "usa a voz real do TTS 3.8 e a direção do SoundCase no balão: %s %s", async (voice, persona) => {
+      const profile = normalizeGeminiTtsSettings({ voice, persona, pace: "calmo", expressiveness: "alta" });
+      const fetcher = vi.fn<typeof fetch>().mockResolvedValue(audioResponse(7));
+      vi.stubGlobal("fetch", fetcher);
+      const live = fakeLive();
+      const { id } = startGeminiLiveReading("Texto literal.", "chave", profile, {
+        fromChatMessage: true, connect: live.connect, encoder: fakeEncoder().encoder,
+      });
+      await flush();
+      expect(live.connections).toHaveLength(0);
+      expect(fetcher).toHaveBeenCalledOnce();
+      expect(JSON.parse(String(fetcher.mock.calls[0][1]?.body))).toMatchObject({
+        model: "gemini-3.8-flash-tts", store: false,
+        generation_config: { speech_config: [{ voice: voice === "charon" ? "Charon" : "voice_a6u4o3bndd47" }] },
+        input: [{ content: [{ text: "Texto literal.", annotations: [{ style: geminiTtsStyle(profile) }] }] }],
+      });
+      expect(geminiLiveReadingFile(id)).toEqual(Buffer.from([7, 7]));
+    },
+  );
+
+  it("entrega a primeira parte antes da última e cancela a geração ao fechar", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValueOnce(audioResponse(1)).mockImplementation(
+      (_, init) => new Promise((_, reject) => init!.signal!.addEventListener("abort", () => reject(new Error("abort")))),
+    );
+    vi.stubGlobal("fetch", fetcher);
+    const { id } = startGeminiLiveReading("Mate quente. ".repeat(150), "chave", settings, {
+      fromChatMessage: true, connect: fakeLive().connect, encoder: fakeEncoder().encoder,
+    });
+    await flush();
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    expect(geminiLiveReadingStatus(id)?.state).toBe("reading");
+    const reader = geminiLiveReadingStream(id)!.getReader();
+    expect((await reader.read()).value).toEqual(Uint8Array.of(1, 1));
+    discardGeminiLiveReading(id);
+    expect(fetcher.mock.calls.slice(1).every(([, init]) => init?.signal?.aborted)).toBe(true);
+    expect((await reader.read()).done).toBe(true);
+  });
+
+  it("ordena as partes e não oferece download se o TTS falha no meio", async () => {
+    const fetcher = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(audioResponse(1)).mockResolvedValueOnce(audioResponse(2))
+      .mockResolvedValueOnce(Response.json({ status: "failed" }));
+    vi.stubGlobal("fetch", fetcher);
+    const { id } = startGeminiLiveReading("Mate quente. ".repeat(150), "chave", settings, {
+      fromChatMessage: true, connect: fakeLive().connect, encoder: fakeEncoder().encoder,
+    });
+    await flush();
+    expect(geminiLiveReadingStatus(id)?.state).toBe("error");
+    expect(await readAll(geminiLiveReadingStream(id)!)).toEqual(Buffer.from([1, 1, 2, 2]));
+    expect(geminiLiveReadingFile(id)).toBeNull();
+  });
+
+  it.each(["fronteira", "charon"] as const)("preserva a direção do Live fora dos balões: %s", async (voice) => {
+    const live = fakeLive();
+    startGeminiLiveReading("Texto literal.", "chave", { ...settings, voice }, {
+      connect: live.connect, encoder: fakeEncoder().encoder,
+    });
+    await flush();
+    expect(live.connections[0].instruction).toBe(geminiLiveInstruction(settings));
+    expect(live.connections[0].instruction).toContain(geminiTtsStyle({ ...settings, voice: "charon" }));
+  });
+
+  it("mantém o Charon e o 3.8 Live fora dos balões", async () => {
     const sendClientContent = vi.fn();
     sdkConnect.mockReset().mockResolvedValue({ sendClientContent, close: vi.fn() });
     const instruction = geminiLiveInstruction(settings);
     const events = {
       onAudio: vi.fn(), onTranscript: vi.fn(), onGenerationComplete: vi.fn(), onTurnComplete: vi.fn(), onClose: vi.fn(),
     };
-    const connection = await connectGeminiLive({ apiKey: "chave", instruction, events, fromChatMessage });
+    const connection = await connectGeminiLive({ apiKey: "chave", instruction, events });
     expect(sdkConnect).toHaveBeenCalledWith(expect.objectContaining({
-      model: fromChatMessage ? "gemini-4-live" : "gemini-3.8-live",
+      model: "gemini-3.8-live",
       config: expect.objectContaining({
         speechConfig: {
           voiceConfig: { prebuiltVoiceConfig: { voiceName: "Charon" } },
-          ...(fromChatMessage ? { languageCode: "pt-BR" } : {}),
         },
         systemInstruction: instruction,
       }),

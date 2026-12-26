@@ -82,7 +82,7 @@ describe("QuickActionsBar audio entry point", () => {
     expect(markup).toContain('aria-label="Citar no composer"');
   });
 
-  it("opens the message player with only the two Gemini engines", async () => {
+  it("opens the message player with both Gemini 3.8 TTS playback modes", async () => {
     const container = document.createElement("div");
     const root = createRoot(container);
     try {
@@ -96,20 +96,20 @@ describe("QuickActionsBar audio entry point", () => {
         container.querySelectorAll<HTMLButtonElement>('[aria-label="Motor de áudio"] button')
       );
       expect(engines.map((button) => button.textContent)).toEqual([
-        "Gemini TTS · Charon",
-        "Gemini Live · Charon",
+        "TTS 3.8 · Partes",
+        "TTS 3.8 · Contínuo",
       ]);
       expect(engines[0].getAttribute("aria-pressed")).toBe("true");
       const profile = () => container.querySelector('[data-slot="reading-profile"]')?.textContent;
       expect(profile()).toBe("Charon da fronteira · Causo de roda de mate");
       await act(async () => engines[1].click());
       expect(engines.map((button) => button.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
-      expect(profile()).toBe("Charon normal · Causo de roda de mate");
+      expect(profile()).toBe("Charon da fronteira · Causo de roda de mate");
       await act(async () => {
         localStorage.setItem("gaucho:gemini-tts:v2", JSON.stringify({ persona: "tecnica" }));
         window.dispatchEvent(new Event("gaucho:gemini-tts-settings"));
       });
-      expect(profile()).toBe("Charon normal · Fronteira Técnica");
+      expect(profile()).toBe("Charon da fronteira · Fronteira Técnica");
       await act(async () => engines[0].click());
       expect(profile()).toBe("Charon da fronteira · Fronteira Técnica");
       expect(assistantTts.togglePlay).not.toHaveBeenCalled();

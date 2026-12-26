@@ -1,7 +1,7 @@
-// QA isolado da leitura contínua com o Gemini Live, de ponta a ponta com o Google real.
+// QA isolado da leitura contínua com o Gemini 3.8 Flash TTS, de ponta a ponta com o Google real.
 // Uso: GEMINI_API_KEY=... xvfb-run -a node scripts/qa-gemini-live.mjs
 // O navegador não consegue simular o fluxo de áudio do servidor; por isso a sonda exige a chave
-// e faz uma leitura paga pequena (cerca de 1.700 caracteres, dois trechos).
+// e faz uma leitura paga pequena (cerca de 1.700 caracteres por viewport, em partes).
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { access, mkdir, readFile, writeFile, rm } from 'node:fs/promises';
@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
 
 const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 assert.notEqual(repo, '/root/CHATGPT', 'QA exige cópia isolada');
-assert.ok(process.env.GEMINI_API_KEY?.trim(), 'A sonda do Gemini Live exige a chave no ambiente');
+assert.ok(process.env.GEMINI_API_KEY?.trim(), 'A sonda do Gemini TTS contínuo exige a chave no ambiente');
 const data = path.join(repo, 'data');
 try { await access(data); throw new Error('QA exige data inexistente'); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const out = process.env.GEMINI_QA_OUTPUT || '/root/.cache/gaucho-gemini-live/browser';
@@ -74,21 +74,23 @@ try {
       window.liveQaPosition = () => (Number(new URL(window.liveQaAudio.src).searchParams.get('from')) || 0) + window.liveQaAudio.currentTime;
     });
     await page.goto(base, { waitUntil: 'load' });
+    assert.equal(page.url().replace(/\/$/, ''), base);
+    assert.ok(await page.title());
     const bubble = page.locator('.gc-assistant-bubble').first();
     await bubble.waitFor();
     if (touch) await bubble.click(); else await bubble.hover();
     await page.getByRole('button', { name: 'Abrir player de áudio' }).first().click();
-    await page.getByRole('button', { name: 'Escolher Gemini Live com voz Charon' }).click();
+    await page.getByRole('button', { name: 'Escolher Gemini TTS 3.8 contínuo' }).click();
     const player = page.locator('[data-audio-engine="gemini-live"]');
-    await player.getByText('Pronto para ler ao vivo').waitFor();
+    await player.getByText('Pronto para leitura contínua').waitFor();
     await page.waitForTimeout(300);
     assert.equal(requests.length, 0, 'escolher o motor não pode iniciar leitura');
     await player.screenshot({ path: path.join(out, `live-pronto-${width}.png`) });
 
-    // Tocar: o servidor abre a sessão no Google e o som começa em poucos segundos.
+    // Tocar: o servidor começa a sintetizar as partes e entrega um único fluxo MP3.
     const clicked = Date.now();
     await player.getByRole('button', { name: 'Tocar', exact: true }).click();
-    await player.getByText('Charon está lendo ao vivo').waitFor();
+    await player.getByText('Charon está lendo').waitFor();
     const firstSoundMs = Date.now() - clicked;
     const created = requests.find(request => request.method === 'POST');
     assert.equal(created.path, '/api/tts/gemini/live');
@@ -96,6 +98,8 @@ try {
     assert.deepEqual(Object.keys(body).sort(), ['expressiveness', 'pace', 'persona', 'surface', 'text', 'voice']);
     assert.equal(body.surface, 'chat-message');
     assert.equal(body.persona, 'causo');
+    assert.equal(body.voice, 'fronteira');
+    assert.equal(await player.locator('[data-slot="reading-profile"]').textContent(), 'Charon da fronteira · Causo de roda de mate');
     await page.waitForFunction(() => window.liveQaAudio?.currentTime > 1, undefined, { polling: 100, timeout: 10000 });
     await player.screenshot({ path: path.join(out, `live-lendo-${width}.png`) });
 
@@ -119,14 +123,14 @@ try {
     await player.getByRole('button', { name: 'Pausar', exact: true }).click();
     await player.getByText('Leitura pausada').waitFor();
     await player.getByRole('button', { name: 'Tocar', exact: true }).click();
-    await player.getByText('Charon está lendo ao vivo').waitFor();
+    await player.getByText('Charon está lendo').waitFor();
 
     // Parar volta ao início sem descartar: a geração termina sozinha e o arquivo fica para salvar.
     await player.getByRole('button', { name: 'Parar', exact: true }).click();
     await player.getByText('Leitura pausada').waitFor();
     assert.equal(await page.evaluate(() => window.liveQaAudio.paused), true);
     assert.equal(requests.filter(request => request.method === 'DELETE').length, 0, 'parar a escuta não descarta a leitura');
-    const save = player.getByRole('button', { name: 'Baixar áudio Gemini Live MP3', exact: true });
+    const save = player.getByRole('button', { name: 'Baixar áudio Gemini MP3', exact: true });
     await save.waitFor({ timeout: 90000 });
     const generatedMs = Date.now() - clicked;
     assert.equal(await player.getByText('gerando').count(), 0);
@@ -142,7 +146,7 @@ try {
 
     // Tocar de novo recomeça do início, agora de um arquivo pronto, e avança além do que já tinha sido ouvido.
     await player.getByRole('button', { name: 'Tocar', exact: true }).click();
-    await player.getByText('Charon está lendo ao vivo').waitFor();
+    await player.getByText('Charon está lendo').waitFor();
     await page.waitForFunction(() => window.liveQaPosition() > 0.5 && window.liveQaPosition() < 8, undefined, { polling: 100, timeout: 8000 });
     for (let step = 0; step < 4; step += 1) await player.getByRole('button', { name: 'Avançar 15s', exact: true }).click();
     await page.waitForFunction(() => window.liveQaPosition() > 58 && !window.liveQaAudio.paused && window.liveQaAudio.readyState > 2, undefined, { polling: 100, timeout: 8000 });

@@ -59,11 +59,10 @@ function PlayerButton({
   );
 }
 
-function ReadingProfile({ live, reading }: { live: boolean; reading: GeminiTtsSettings | null }) {
+function ReadingProfile({ reading }: { reading: GeminiTtsSettings | null }) {
   const { settings } = useGeminiTtsSettings();
   const { voice, persona } = reading ?? settings;
-  // O Live usa sempre o Charon normal, mesmo com a voz remixada marcada para o TTS.
-  const voiceLabel = GEMINI_TTS_VOICES[live ? "charon" : voice].label;
+  const voiceLabel = GEMINI_TTS_VOICES[voice].label;
   return (
     <p data-slot="reading-profile" className="mb-1.5 text-micro" aria-live="polite">
       <span className="font-medium text-foreground">{voiceLabel}</span>
@@ -140,10 +139,10 @@ export function MiniAudioPlayer({
   // O Live é um modelo de conversa: quando a transcrição da fala foge do texto, o player avisa.
   const liveDrift = geminiLive.drift ? " · a fala pode ter saído diferente do texto" : "";
   const geminiStatus = geminiFailure ?? (isLive ? `${{
-    idle: "Pronto para ler ao vivo",
-    connecting: "Abrindo o Gemini Live…",
+    idle: geminiOnly ? "Pronto para leitura contínua" : "Pronto para ler ao vivo",
+    connecting: geminiOnly ? "Gerando áudio contínuo…" : "Abrindo o Gemini Live…",
     ready: "Áudio pronto · toque para ouvir",
-    speaking: "Charon está lendo ao vivo",
+    speaking: geminiOnly ? "Charon está lendo" : "Charon está lendo ao vivo",
     paused: "Leitura pausada",
     completed: "Leitura concluída",
     error: "Falha na leitura",
@@ -192,7 +191,7 @@ export function MiniAudioPlayer({
             )}
             <button
               type="button"
-              aria-label="Escolher Gemini TTS com voz Charon"
+              aria-label={geminiOnly ? "Escolher Gemini TTS 3.8 por partes" : "Escolher Gemini TTS com voz Charon"}
               aria-pressed={engine === "gemini-tts"}
               onClick={() => selectEngine("gemini-tts")}
               className={cn(
@@ -202,11 +201,11 @@ export function MiniAudioPlayer({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              Gemini TTS · Charon
+              {geminiOnly ? "TTS 3.8 · Partes" : "Gemini TTS · Charon"}
             </button>
             <button
               type="button"
-              aria-label="Escolher Gemini Live com voz Charon"
+              aria-label={geminiOnly ? "Escolher Gemini TTS 3.8 contínuo" : "Escolher Gemini Live com voz Charon"}
               aria-pressed={isLive}
               onClick={() => selectEngine("gemini-live")}
               className={cn(
@@ -216,7 +215,7 @@ export function MiniAudioPlayer({
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              Gemini Live · Charon
+              {geminiOnly ? "TTS 3.8 · Contínuo" : "Gemini Live · Charon"}
             </button>
           </div>
         ) : (
@@ -230,7 +229,7 @@ export function MiniAudioPlayer({
         </PlayerButton>
       </div>
 
-      {geminiOnly && <ReadingProfile live={isLive} reading={gemini.readingSettings} />}
+      {geminiOnly && <ReadingProfile reading={gemini.readingSettings} />}
 
       <div className="flex items-center gap-2">
         <button
@@ -325,7 +324,7 @@ export function MiniAudioPlayer({
               <Square className="size-3.5" />
             </PlayerButton>
             <PlayerButton
-              title={gemini.isSaving ? "Convertendo para MP3…" : gemini.canDownload ? (isLive ? "Baixar áudio Gemini Live MP3" : "Baixar áudio Gemini MP3") : "Baixar MP3 após a geração completa"}
+              title={gemini.isSaving ? "Convertendo para MP3…" : gemini.canDownload ? (isLive && !geminiOnly ? "Baixar áudio Gemini Live MP3" : "Baixar áudio Gemini MP3") : "Baixar MP3 após a geração completa"}
               onClick={() => void gemini.downloadAudio()}
               disabled={!gemini.canDownload || gemini.isSaving}
             >
